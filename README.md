@@ -1,48 +1,33 @@
-# NEAVE TV — recreación HTML
+# NEAVE TV — HTML local
 
-Recreación no oficial inspirada en la experiencia clásica de Neave TV. Es una web estática: no requiere Node.js, paquetes ni compilación.
+Recreación sencilla de la experiencia clásica de Neave TV: el video ocupa toda la ventana, se reproduce desde archivos locales y un clic sobre la imagen cambia a otro canal aleatorio.
+
+## Qué hace
+
+- Reproduce archivos `.webm` desde `videos/` dentro del mismo proyecto.
+- Un clic sobre la imagen cambia a otro video al azar.
+- El canal permanece reproduciéndose en bucle hasta que el usuario lo cambia.
+- No hay barra de progreso, botones de pausa, volumen, YouTube ni reproductores embebidos.
+- Hay una pestaña pequeña **REMOTE** en una esquina. Al abrirla aparecen los botones de canal anterior/siguiente y los créditos.
+- El primer arranque reproduce el video en silencio por las restricciones de autoplay del navegador. Al hacer clic para cambiar de canal, se habilita el audio.
 
 ## Probar en GitHub Codespaces
 
-1. Copiá `index.html` a la carpeta raíz del repositorio (o subí esta carpeta al repositorio).
-2. Abrí la terminal del Codespace.
-3. Ejecutá:
+1. Colocá esta carpeta en el repositorio.
+2. Abrí Codespaces en ese repositorio.
+3. En la terminal, desde esta carpeta, ejecutá:
 
    ```bash
    ./start.sh
    ```
 
-   (Equivale a ejecutar `python3 -m http.server 8000 --bind 0.0.0.0`.)
+4. En el primer inicio, `start.sh` descarga los videos autorizados a `videos/`. Son aproximadamente 119 MB en total. Las ejecuciones siguientes omiten los archivos que ya existan.
+5. Abrí **PORTS / PUERTOS**, buscá el puerto `8000` y pulsá **Open in Browser**.
 
-4. Abrí la pestaña **Ports / Puertos** de Codespaces. Si el puerto `8000` no aparece, elegí **Add port / Agregar puerto** y escribí `8000`.
-5. En el puerto `8000`, pulsá **Open in Browser / Abrir en navegador**. La visibilidad puede quedarse en **Private**.
+Si preferís descargar los videos por separado, ejecutá `bash ./download-videos.sh` antes de iniciar el servidor.
 
-También podés usar el botón de vista previa que aparece cuando Codespaces detecta `http://localhost:8000` en la terminal.
+## Videos locales
 
-## Uso local
+Los videos se almacenan en `videos/` y el HTML usa rutas relativas como `videos/big-buck-bunny.webm`. Una vez descargados, la reproducción no depende de YouTube ni de otros servicios de streaming. El servidor local de Codespaces entrega esos archivos como contenido del propio sitio.
 
-Abrí una terminal en la carpeta del proyecto y ejecutá el mismo comando `python3 -m http.server 8000`. Después entrá a `http://localhost:8000`.
-
-## Controles
-
-- **Encender / Apagar**: inicia o pausa la reproducción.
-- **Cambiar canal**: elige otro video al azar.
-- **Auto: Sí / No**: cambia de canal cada 45 segundos.
-- **Volumen / Silencio**: controla el audio.
-- **Pantalla completa**: expande el televisor.
-- Teclas: `Espacio` pausa/reproduce, `→` cambia de canal, `M` silencia y `F` activa pantalla completa.
-
-## Videos y licencias
-
-Los videos se insertan desde sus publicaciones originales de YouTube. No se copian ni se alojan dentro del repositorio. Los créditos y enlaces a las licencias están visibles dentro de la web.
-
-- Big Buck Bunny — Blender Foundation — CC BY 3.0.
-- Coffee Run — Blender Foundation — CC BY 4.0.
-- Glass Half — Blender Foundation — CC BY 4.0.
-- The Daily Dweebs — Blender Foundation — CC BY 4.0.
-
-Los enlaces externos requieren conexión a Internet. YouTube puede impedir una inserción en algunos navegadores, redes o regiones; en ese caso, el proyecto muestra la opción de abrir el video original.
-
-## Alcance
-
-Esta es una primera versión funcional de la experiencia de televisión aleatoria. No es una copia oficial de Neave TV y no está afiliada ni respaldada por Neave o Blender Foundation.
+Los créditos y las licencias están en `CREDITOS.md` y también aparecen dentro del control remoto.
