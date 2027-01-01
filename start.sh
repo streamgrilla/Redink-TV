@@ -14,6 +14,9 @@ python3 ./update-youtube-titles.py || echo "Aviso: no se pudieron actualizar tod
 # Descarga solamente archivos multimedia desde URLs HTTPS directas configuradas en videos-downloads.txt.
 bash ./download-videos.sh
 
+# Convierte AVI a MP4 si hay FFmpeg disponible; conserva los originales y la orientación.
+python3 ./prepare-videos.py
+
 # Descubre los videos locales disponibles y genera el selector del control remoto.
 python3 ./generate-playlist.py
 
