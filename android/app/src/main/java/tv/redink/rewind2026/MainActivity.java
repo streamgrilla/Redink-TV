@@ -217,7 +217,7 @@ public class MainActivity extends Activity {
 
     private WebResourceResponse serveLocalVideo(WebResourceRequest request) {
         try {
-            String requestPath = request.getUrl().getPath();
+            String requestPath = request.getUrl().getEncodedPath();
             String encodedRelative = requestPath.substring("/videos/".length());
             String relative = Uri.decode(encodedRelative);
             if (relative.isEmpty() || relative.startsWith("/") || relative.contains("\\")
@@ -443,25 +443,21 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null) {
-            webView.evaluateJavascript(
-                    "document.getElementById('closeRemote')?.click();", value -> {
-                        if (webView != null) {
-                            webView.evaluateJavascript(
-                                    "document.getElementById('remotePanel')?.classList.contains('open') ? 'open' : 'closed';",
-                                    state -> {
-                                        if ("'closed'".equals(state)) finish();
-                                        else webView.evaluateJavascript(
-                                                "document.getElementById('closeRemote')?.click();", null
-                                        );
-                                    }
-                            );
-                        }
-                    }
-            );
-        } else {
+        if (webView == null) {
             super.onBackPressed();
+            return;
         }
+        webView.evaluateJavascript(
+                "document.getElementById('remotePanel')?.classList.contains('open') ? 'open' : 'closed';",
+                state -> {
+                    if (webView == null) return;
+                    if ("\\"open\\"".equals(state)) {
+                        webView.evaluateJavascript("document.getElementById('closeRemote')?.click();", null);
+                    } else {
+                        finish();
+                    }
+                }
+        );
     }
 
     @Override
