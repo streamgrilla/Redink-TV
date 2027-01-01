@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parent
 ARCHIVE = ROOT / "videos.zip"
 VIDEO_DIR = ROOT / "videos"
-SUPPORTED = {".mp4", ".m4v", ".webm", ".ogv", ".ogg"}
+SUPPORTED = {".mp4", ".m4v", ".webm", ".ogv", ".ogg", ".avi"}
 
 
 def main() -> int:
