@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - 'index.html'
+      - 'videos/**'
       - 'redink-icon-source.png.b64'
       - 'android/**'
       - '.github/workflows/build-android.yml'
@@ -39,6 +40,9 @@ jobs:
       - name: Generate Android launcher icons
         run: python android/prepare-android-icons.py
 
+      - name: Package only the videos incorporated in the project
+        run: python android/package-videos.py
+
       - name: Sync the canonical Redink TV interface
         run: python android/sync-web-assets.py
 
@@ -70,6 +74,6 @@ jobs:
           apk="android/app/build/outputs/apk/debug/app-debug.apk"
           release_title="Redink TV - Redink Rewind 2026 for Android"
           if ! gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
-            gh release create "$tag" --repo "$repository" --title "$release_title" --notes "APK instalable de Redink TV - Redink Rewind 2026. La aplicación funciona únicamente en orientación apaisada. Los videos se importan desde el almacenamiento del teléfono."
+            gh release create "$tag" --repo "$repository" --title "$release_title" --notes "APK instalable de Redink TV - Redink Rewind 2026. La aplicación funciona únicamente en orientación apaisada y reproduce exclusivamente los videos incorporados en el paquete de esta versión."
           fi
           gh release upload "$tag" "$apk#Redink-TV-Redink-Rewind-2026-Android-1.0.0.apk" --clobber --repo "$repository"
