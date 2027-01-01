@@ -1,0 +1,64 @@
+name: Build NEAVE TV for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'main.cjs'
+      - 'package.json'
+      - 'prepare-videos.py'
+      - 'generate-playlist.py'
+      - 'videos/**'
+      - 'videos.json'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install FFmpeg for AVI conversion
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Prepare local videos and playlist
+        shell: pwsh
+        run: |
+          python prepare-videos.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python generate-playlist.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install Electron dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows installer and portable executable
+        run: npm run dist:win
+
+      - name: Upload Windows executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEAVE-TV-Windows
+          path: |
+            dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
