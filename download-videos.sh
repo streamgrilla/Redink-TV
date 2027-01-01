@@ -58,7 +58,7 @@ while IFS='|' read -r filename url || [[ -n "${filename:-}${url:-}" ]]; do
   extension="${filename##*.}"
   extension="$(printf '%s' "$extension" | tr '[:upper:]' '[:lower:]')"
   case "$extension" in
-    mp4|m4v|webm|ogv|ogg) ;;
+    mp4|m4v|webm|ogv|ogg|avi) ;;
     *)
       echo "No descargado: formato no admitido en '$filename'. Usá MP4, M4V, WebM, OGV u OGG."
       failed=$((failed + 1))
