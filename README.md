@@ -12,7 +12,7 @@ El proyecto ahora restaura la biblioteca antes de iniciar o compilar:
 
 - En GitHub Codespaces: \`chmod +x start.sh && ./start.sh\`.
 - En escritorio: \`npm start\`.
-- Para compilar Windows: \`npm run dist:win\`.
+- Para compilar Windows: instalá Pillow con `python -m pip install Pillow` y ejecutá `npm run dist:win`. \`npm run dist:win\`.
 - En GitHub Actions: el workflow **Build NEAVE TV for Windows** realiza la restauración antes de preparar los ejecutables.
 
 \`restore-release-videos.py\` consulta la Release pública, descarga los volúmenes que falten, verifica tamaño y SHA-256 y extrae los videos en \`videos/\`. También admite que el RAR contenga un ZIP interno. Los archivos temporales quedan en \`.cache/\`, que está excluida de Git. Después de una extracción correcta se eliminan los volúmenes temporales y se crea una marca para no descargar nuevamente la biblioteca en ese mismo entorno.
