@@ -25,8 +25,10 @@
       position:fixed; inset:0; display:grid; place-items:center; overflow:hidden;
       background:#000; cursor:pointer;
     }
+    /* 'contain' preserva el encuadre original: los videos verticales no se recortan ni se estiran. */
     #broadcast {
-      display:block; width:100%; height:100%; object-fit:contain; background:#000;
+      display:block; width:100%; height:100%; max-width:100vw; max-height:100dvh;
+      object-fit:contain; object-position:center center; background:#000;
       outline:none; cursor:pointer;
     }
     #static {
@@ -82,7 +84,8 @@
     .timeline { display:grid; grid-template-columns:40px minmax(0,1fr) 40px; align-items:center; gap:7px; }
     .time { color:#c3cac5; font-size:10px; font-variant-numeric:tabular-nums; text-align:center; }
     input[type="range"] { width:100%; height:18px; margin:0; padding:0; accent-color:var(--accent); cursor:pointer; }
-    #progress { accent-color:#e8f5eb; }
+    #progress { accent-color:#e8f5eb; touch-action:pan-y; }
+    #progress:disabled { opacity:.35; cursor:not-allowed; }
     .control-row { display:flex; align-items:center; gap:8px; }
     .remote-button {
       min-height:37px; padding:0 11px; border:1px solid rgba(255,255,255,.14); border-radius:9px;
@@ -161,7 +164,7 @@
     <div class="section-label">Reproducción</div>
     <div class="timeline">
       <span class="time" id="currentTime">0:00</span>
-      <input id="progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Posición del video">
+      <input id="progress" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Posición del video">
       <span class="time" id="duration">0:00</span>
     </div>
     <div class="transport">
@@ -219,6 +222,9 @@
     let hasInteracted = false;
     let seeking = false;
     let pendingSeekTime = null;
+    let seekDirty = false;
+    let seekCommitted = false;
+    let seekReleaseTimer = null;
     let statusTimer = null;
 
     // Por defecto, cada canal avanza automáticamente al siguiente al terminar.
@@ -283,49 +289,114 @@
 
     function updateTimeline() {
       const total = video.duration;
+      const hasDuration = Number.isFinite(total) && total > 0;
       duration.textContent = formatTime(total);
+      progress.disabled = !hasDuration;
 
-      // Mientras se arrastra o se completa una búsqueda, no sobrescribir
-      // el valor elegido con el currentTime anterior del reproductor.
-      if (seeking) {
-        if (Number.isFinite(pendingSeekTime)) {
-          currentTime.textContent = formatTime(pendingSeekTime);
-        }
+      // Durante el arrastre y mientras el navegador localiza el fotograma,
+      // mantener el valor elegido. No leer currentTime hasta recibir seeked.
+      if (seeking && Number.isFinite(pendingSeekTime) && hasDuration) {
+        currentTime.textContent = formatTime(pendingSeekTime);
+        progress.value = String(Math.round((pendingSeekTime / total) * 1000));
         return;
       }
 
       currentTime.textContent = formatTime(video.currentTime);
-      if (Number.isFinite(total) && total > 0) {
+      if (hasDuration) {
         progress.value = String(Math.round((video.currentTime / total) * 1000));
+      } else {
+        progress.value = '0';
       }
     }
 
     function clearPendingSeek() {
+      if (seekReleaseTimer !== null) {
+        window.clearTimeout(seekReleaseTimer);
+        seekReleaseTimer = null;
+      }
       seeking = false;
       pendingSeekTime = null;
+      seekDirty = false;
+      seekCommitted = false;
+      progress.removeAttribute('aria-valuetext');
       updateTimeline();
     }
 
-    function commitSeek() {
-      const total = video.duration;
-      const target = pendingSeekTime;
+    function beginSeek() {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+      if (seekReleaseTimer !== null) {
+        window.clearTimeout(seekReleaseTimer);
+        seekReleaseTimer = null;
+      }
+      // Permite iniciar una segunda búsqueda aunque la primera todavía esté
+      // terminando de cargar el fotograma solicitado.
+      seeking = true;
+      pendingSeekTime = null;
+      seekDirty = false;
+      seekCommitted = false;
+    }
 
-      if (!Number.isFinite(target) || !Number.isFinite(total) || total <= 0) {
+    function previewSeek() {
+      const total = video.duration;
+      if (!Number.isFinite(total) || total <= 0) return;
+      if (!seeking || seekCommitted) beginSeek();
+
+      pendingSeekTime = Math.min(Math.max((Number(progress.value) / 1000) * total, 0), total);
+      seekDirty = true;
+      currentTime.textContent = formatTime(pendingSeekTime);
+      progress.setAttribute('aria-valuetext', formatTime(pendingSeekTime));
+    }
+
+    function commitSeek() {
+      if (!seekDirty || seekCommitted) return;
+
+      const total = video.duration;
+      if (!Number.isFinite(pendingSeekTime) || !Number.isFinite(total) || total <= 0) {
+        clearPendingSeek();
+        return;
+      }
+
+      const target = Math.min(Math.max(pendingSeekTime, 0), total);
+      pendingSeekTime = target;
+      seekDirty = false;
+      seekCommitted = true;
+
+      // No limpiar el estado comparando currentTime inmediatamente después
+      // de asignarlo: algunos navegadores exponen el destino antes de completar
+      // la búsqueda y un timeupdate puede devolver la barra al fotograma viejo.
+      if (!video.seeking && Math.abs(video.currentTime - target) < 0.05) {
         clearPendingSeek();
         return;
       }
 
       try {
-        // currentTime se asigna una sola vez al terminar el gesto del usuario.
-        // La barra conserva el objetivo hasta recibir el evento 'seeked'.
-        video.currentTime = Math.min(Math.max(target, 0), total);
-        if (!video.seeking && Math.abs(video.currentTime - target) < 0.05) {
-          clearPendingSeek();
-        }
+        video.currentTime = target;
+        currentTime.textContent = formatTime(target);
+        progress.value = String(Math.round((target / total) * 1000));
       } catch (error) {
         clearPendingSeek();
-        showStatus('No se pudo cambiar la posición de este video.');
+        showStatus('No se pudo cambiar la posición. Probá nuevamente cuando el video termine de cargar.');
       }
+    }
+
+    function finishSeekGesture() {
+      if (seekReleaseTimer !== null) window.clearTimeout(seekReleaseTimer);
+      // Fallback táctil/mouse: algunos navegadores no emiten change de forma
+      // consistente al soltar un range. Si change ya confirmó, no se repite.
+      seekReleaseTimer = window.setTimeout(() => {
+        seekReleaseTimer = null;
+        if (seekDirty) commitSeek();
+        else if (seeking && !seekCommitted) clearPendingSeek();
+      }, 0);
+    }
+
+    function cancelSeekGesture() {
+      if (seekReleaseTimer !== null) {
+        window.clearTimeout(seekReleaseTimer);
+        seekReleaseTimer = null;
+      }
+      // Si ya se confirmó, dejamos que el evento seeked cierre la búsqueda.
+      if (!seekCommitted) clearPendingSeek();
     }
 
     function updatePlayButton() {
@@ -343,6 +414,19 @@
 
     async function tune(index, userGesture = false) {
       if (!channels.length || index < 0 || index >= channels.length) return;
+      // Cada canal nuevo invalida cualquier búsqueda pendiente del video anterior.
+      if (seekReleaseTimer !== null) {
+        window.clearTimeout(seekReleaseTimer);
+        seekReleaseTimer = null;
+      }
+      seeking = false;
+      pendingSeekTime = null;
+      seekDirty = false;
+      seekCommitted = false;
+      progress.value = '0';
+      progress.disabled = true;
+      currentTime.textContent = '0:00';
+      duration.textContent = '0:00';
       current = index;
       const item = channels[current];
       updateChannelDisplay();
@@ -437,27 +521,17 @@
       loopToggle.textContent = video.loop ? '↻ LOOP' : '↻ SIN LOOP';
     });
 
-    progress.addEventListener('pointerdown', () => {
-      seeking = true;
-      pendingSeekTime = null;
-    });
-
-    progress.addEventListener('input', () => {
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        pendingSeekTime = (Number(progress.value) / 1000) * video.duration;
-        seeking = true;
-        currentTime.textContent = formatTime(pendingSeekTime);
-      }
-    });
-
-    // El evento change es la única confirmación. No usar pointerup para
-    // confirmar de nuevo: algunos navegadores disparan ambos eventos.
+    // Mouse, pantalla táctil y teclado: change confirma normalmente; pointerup,
+    // lostpointercapture y blur son respaldos idempotentes. La búsqueda se aplica
+    // una sola vez y se mantiene pendiente hasta que el video emite seeked.
+    progress.addEventListener('pointerdown', beginSeek);
+    progress.addEventListener('input', previewSeek);
     progress.addEventListener('change', commitSeek);
-    progress.addEventListener('pointerup', () => {
-      // Un toque sin mover el control no genera change/input.
-      if (pendingSeekTime === null) clearPendingSeek();
-    });
-    progress.addEventListener('pointercancel', clearPendingSeek);
+    progress.addEventListener('pointerup', finishSeekGesture);
+    progress.addEventListener('lostpointercapture', finishSeekGesture);
+    progress.addEventListener('keyup', finishSeekGesture);
+    progress.addEventListener('blur', finishSeekGesture);
+    progress.addEventListener('pointercancel', cancelSeekGesture);
     muteToggle.addEventListener('click', () => {
       hasInteracted = true;
       video.muted = !video.muted;
@@ -479,8 +553,11 @@
     });
 
     video.addEventListener('timeupdate', updateTimeline);
+    video.addEventListener('seeking', () => {
+      if (seekCommitted) seeking = true;
+    });
     video.addEventListener('seeked', () => {
-      if (pendingSeekTime !== null) clearPendingSeek();
+      if (seekCommitted) clearPendingSeek();
       else updateTimeline();
     });
     video.addEventListener('durationchange', updateTimeline);
