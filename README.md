@@ -35,6 +35,8 @@ También podés copiar archivos directamente a \`videos/\`. No necesitás nombre
 
 Formatos detectados: \`.mp4\`, \`.m4v\`, \`.webm\`, \`.ogv\` y \`.ogg\`. Para máxima compatibilidad se recomienda MP4 con video H.264 y audio AAC, o WebM con VP8/VP9.
 
+El convertidor AVI y el generador de playlist recorren también todas las subcarpetas de `videos/`. Las rutas relativas se conservan en `videos.json`, por lo que no hace falta mover manualmente los archivos al directorio raíz.
+
 Después de agregar, borrar o renombrar videos, detené el servidor con \`Ctrl+C\` y volvé a ejecutar \`./start.sh\`. El script genera \`videos.json\` automáticamente.
 
 ## Descargar videos desde enlaces directos autorizados
