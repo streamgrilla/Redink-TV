@@ -24,7 +24,7 @@ app.setName('Redink TV - Redink Rewind 2026');
 
 const APP_TITLE = 'Redink TV - Redink Rewind 2026';
 const DISCORD_CONFIG_NAME = 'discord-rpc.json';
-const DISCORD_CLIENT_ID_PATTERN = /^\\d{17,20}$/;
+const DISCORD_CLIENT_ID_PATTERN = /^\d{17,20}$/;
 let DiscordRPC;
 try {
   DiscordRPC = require('discord-rpc');
@@ -51,7 +51,7 @@ function ensureDiscordConfig() {
       fs.writeFileSync(configPath, JSON.stringify({
         clientId: '',
         note: 'Pegá aquí el Application ID de tu aplicación creada en Discord Developer Portal.'
-      }, null, 2) + '\\n', 'utf8');
+      }, null, 2) + '\n', 'utf8');
     }
   } catch (error) {
     console.warn('[Discord RPC] No se pudo preparar la configuración:', error.message);
@@ -183,7 +183,15 @@ async function applyDiscordPresence(presence) {
 }
 
 function updateDiscordPresence(payload) {
-  if (!payload || typeof payload !== 'object') return;
+  if (!payload || typeof payload !== 'object') {
+    discordLastPresence = null;
+    if (discordReady && discordClient) {
+      discordClient.clearActivity().catch(error => {
+        console.warn('[Discord RPC] No se pudo limpiar la presencia:', error.message || error);
+      });
+    }
+    return;
+  }
   const videoTitle = String(payload.videoTitle || '').trim().slice(0, 240);
   if (!videoTitle) {
     discordLastPresence = null;
