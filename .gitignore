@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 *.part
 videos.zip
+.cache/
 node_modules/
 dist/
 *.log
