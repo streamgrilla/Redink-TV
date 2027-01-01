@@ -109,9 +109,14 @@ def main() -> int:
     ensure_utf8_console()
     VIDEO_DIR.mkdir(parents=True, exist_ok=True)
 
+    # Search recursively: extracted media can be in nested folders.
     avi_files = sorted(
-        (p for p in VIDEO_DIR.iterdir() if p.is_file() and p.suffix.lower() == ".avi"),
-        key=lambda p: p.name.casefold(),
+        (
+            path for path in VIDEO_DIR.rglob("*")
+            if path.is_file() and path.suffix.lower() == ".avi"
+            and not path.name.startswith(".")
+        ),
+        key=lambda path: path.relative_to(VIDEO_DIR).as_posix().casefold(),
     )
     if not avi_files:
         safe_print("No hay archivos AVI para convertir.")
@@ -136,7 +141,7 @@ def main() -> int:
 
     for source in avi_files:
         destination = source.with_suffix(".mp4")
-        temporary = VIDEO_DIR / f".{source.stem}.converting.mp4"
+        temporary = source.with_name(f".{source.stem}.converting.mp4")
 
         if destination.exists() and destination.stat().st_size > 0:
             safe_print(f"MP4 ya existe; se conserva: {destination.name}")
