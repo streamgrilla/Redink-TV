@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 *.part
 videos.zip
+node_modules/
+dist/
+*.log
