@@ -18,7 +18,7 @@
   "build": {
     "appId": "com.neavetv.desktop",
     "productName": "NEAVE TV",
-    "artifactName": "NEAVE-TV-\${version}-\${arch}.\${ext}",
+    "artifactName": "NEAVE-TV-${version}-${arch}.${ext}",
     "directories": {
       "output": "dist"
     },
@@ -68,7 +68,7 @@
       "shortcutName": "NEAVE TV"
     },
     "portable": {
-      "artifactName": "NEAVE-TV-\${version}-portable-\${arch}.\${ext}"
+      "artifactName": "NEAVE-TV-${version}-portable-${arch}.${ext}"
     }
   }
 }
