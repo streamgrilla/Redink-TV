@@ -14,42 +14,39 @@ Formatos detectados: `.mp4`, `.m4v`, `.webm`, `.ogv` y `.ogg`. Para máxima comp
 
 Después de agregar, borrar o renombrar videos, detené el servidor con `Ctrl+C` y volvé a ejecutar `./start.sh`. El script genera `videos.json` automáticamente e incluye cualquier archivo compatible dentro de `videos/`.
 
-> Por seguridad, una web no puede explorar automáticamente las carpetas de tu computadora. Los videos deben copiarse a `videos/` dentro del proyecto. Si querés que formen parte de una futura versión `.exe`, incluí también esos archivos al empaquetar.
+## Descargar videos desde enlaces directos autorizados
 
-## Descargar videos desde enlaces autorizados
-
-Además de copiar archivos a `videos/`, podés automatizar descargas desde enlaces HTTP(S) directos a archivos multimedia. Editá `videos-downloads.txt` y agregá una línea por video con este formato:
+Además de copiar archivos a `videos/`, podés automatizar descargas desde enlaces HTTPS directos a archivos multimedia. Editá `videos-downloads.txt` y agregá una línea por video con este formato:
 
 ```text
 Nombre exacto.mp4|https://servidor.example/descargas/video.mp4
 Otro video.webm|https://servidor.example/descargas/otro-video.webm
 ```
 
-Al ejecutar `./start.sh`, `download-videos.sh` descargará los archivos que todavía no existan en `videos/`. Si ya están, los conservará y no los volverá a descargar. Después, `generate-playlist.py` los añadirá automáticamente al selector del control remoto. Para actualizar un archivo, borrá primero la copia correspondiente de `videos/` y volvé a ejecutar el script.
+Al ejecutar `./start.sh`, `download-videos.sh` descarga los archivos que todavía no existan en `videos/`. Conserva los archivos existentes, comprueba que la respuesta no sea una página HTML y luego `generate-playlist.py` los añade al selector del control remoto. Si un enlace falla, el script informa el error y continúa con los demás.
 
-**Importante sobre YouTube:** los enlaces `youtube.com/watch` y `youtube.com/shorts` son páginas de reproducción, no enlaces directos a archivos MP4/WebM. La autorización del creador no sustituye las condiciones de descarga de YouTube. Para esos videos, pedile al titular el archivo original o un enlace directo de descarga autorizado. Si son videos que vos subiste, YouTube ofrece la descarga desde YouTube Studio o Google Takeout. <https://support.google.com/youtube/answer/56100>.
+## Importante sobre los nueve enlaces de YouTube
 
+Los nueve enlaces compartidos están guardados en `youtube-links.txt` con sus títulos. Ese archivo es un catálogo de referencias: **no contiene los archivos de video**. El actualizador `update-youtube-titles.py` consulta los títulos públicos mediante el endpoint oEmbed de YouTube; no descarga contenido audiovisual.
 
-## Enlaces y títulos de YouTube
+Los enlaces `youtube.com/watch` y `youtube.com/shorts` son páginas de reproducción, no URLs directas a archivos MP4/WebM. La autorización del creador por sí sola no sustituye las condiciones de YouTube: sus términos establecen que la descarga fuera de las funciones del servicio requiere autorización del propio servicio y, cuando corresponda, de los titulares de derechos. La ayuda oficial de YouTube indica que desde Studio pueden descargarse los videos que subiste vos, no los de otros usuarios:
 
-Los nueve enlaces compartidos se guardan en `youtube-links.txt` junto con sus títulos (formato TSV, una pestaña entre título y enlace). El archivo `update-youtube-titles.py` consulta el endpoint público oEmbed de YouTube para recuperar el título exacto de cada video o Short. `start.sh` ejecuta esa actualización automáticamente al iniciar.
+- https://www.youtube.com/t/terms
+- https://support.google.com/youtube/answer/56100
 
-Si no hay conexión, o un video es privado, está eliminado o no permite inserción, el script conserva un rótulo pendiente en lugar de inventar un título y vuelve a intentarlo en el próximo inicio. También podés actualizar el catálogo manualmente con `python3 update-youtube-titles.py`. Esta consulta obtiene metadatos públicos; no descarga los videos.
-
-Los enlaces de YouTube son direcciones de reproducción, no URLs directas a archivos MP4/WebM, por lo que el descargador de `videos-downloads.txt` no los trata como archivos. Para incorporarlos como videos locales, agregá los archivos originales o enlaces directos autorizados de descarga en `videos-downloads.txt`.
+Para tener esos nueve videos como archivos locales, pedile a cada titular el archivo original o una URL HTTPS directa autorizada de descarga y agregala a `videos-downloads.txt`. Si alguno es un video que subiste vos, podés descargarlo desde YouTube Studio o Google Takeout.
 
 ## Controles
 
 ### Pantalla principal
 - Un clic en la pantalla cambia a otro canal aleatorio.
-- No hay controles nativos, barra de progreso ni interfaz de YouTube.
-- El video ocupa toda la ventana y se repite al terminar (opción predeterminada).
-- Los videos son archivos locales; la reproducción no utiliza iframes ni streaming externo.
+- No hay controles nativos ni interfaz de YouTube.
+- Los videos locales se reproducen desde archivos de `videos/`.
 
 ### Control remoto
 
 La pestaña **REMOTE** abre un panel estilo reproductor de video con:
-- Barra de progreso para buscar cualquier posición. La búsqueda se confirma una sola vez al soltar el control y la interfaz espera a que el navegador termine el salto (`seeked`), evitando que la barra se restaure a la posición anterior o a cero.
+- Barra de progreso para buscar cualquier posición.
 - Tiempo transcurrido y duración.
 - Reproducir y pausar.
 - Volver al inicio.
@@ -57,30 +54,28 @@ La pestaña **REMOTE** abre un panel estilo reproductor de video con:
 - Volumen y silencio.
 - Velocidad de reproducción (0.5× a 2×).
 - Canal anterior y siguiente.
-- Lista desplegable con todos los videos de `videos/`, mostrando el nombre exacto de cada archivo. Elegí uno para reproducirlo directamente, sin pasar por los demás canales.
+- Lista desplegable con todos los videos locales, mostrando el nombre exacto de cada archivo.
 
-La lista de videos aparece únicamente cuando abrís el control remoto. La pestaña cerrada usa un ícono ilustrado de mando a distancia; al cerrar el panel vuelve a quedar sólo el video y esa pequeña pestaña.
+La lista de videos aparece únicamente cuando abrís el control remoto. La pestaña cerrada usa un ícono de mando a distancia.
 
 ## Ejecutar en GitHub Codespaces
 
-1. Colocá esta carpeta en el repositorio.
-2. Abrí Codespaces en ese repositorio.
-3. En la terminal, ejecutá:
+1. Abrí Codespaces en este repositorio.
+2. En la terminal, ejecutá:
 
    ```bash
    chmod +x start.sh
    ./start.sh
    ```
 
-4. En el primer inicio, `start.sh` descarga los videos de muestra autorizados a `videos/` si no están allí. Esto requiere Internet. Los videos personalizados se quedan en la carpeta.
-5. Abrí **PORTS / PUERTOS**, buscá el puerto `8000` y pulsá **Open in Browser**.
+3. El script actualiza los títulos de YouTube, descarga las URLs HTTPS directas configuradas en `videos-downloads.txt`, y genera `videos.json` a partir de los archivos reales en `videos/`.
+4. Abrí **PORTS / PUERTOS**, buscá el puerto `8000` y pulsá **Open in Browser**.
 
-Para agregar tus archivos mientras Codespaces está abierto: arrastralos a `videos/` desde el explorador del proyecto. Detené el servidor con `Ctrl+C` y ejecutá otra vez `./start.sh` para actualizar la lista.
+**Si eliminaste los archivos de muestra y no agregaste videos propios ni URLs directas, la carpeta `videos/` quedará vacía.** Los nueve enlaces de YouTube no se convierten automáticamente en archivos locales.
 
 ## Créditos
 
-Los créditos y licencias de los videos de muestra están en `CREDITOS.md` y dentro del control remoto. Para videos propios, los detalles de atribución pueden añadirse en `generate-playlist.py` si corresponde.
-
+Los créditos y licencias de los videos deben añadirse cuando corresponda. Para videos propios, podés incluir la información de atribución junto a su archivo.
 
 ## Cambio automático de canal
 
