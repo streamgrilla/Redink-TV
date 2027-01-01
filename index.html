@@ -4,173 +4,118 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="Neave TV recreada: videos locales y cambio de canal con un clic.">
+  <meta name="description" content="Neave TV: una televisión de videos locales que cambia de canal con un clic.">
   <title>NEAVE TV</title>
   <style>
     :root {
       color-scheme: dark;
-      --remote: rgba(17, 19, 18, .94);
-      --remote-border: rgba(255,255,255,.15);
-      --remote-text: #f0f2f0;
+      --remote: rgba(17, 19, 18, .96);
+      --remote-border: rgba(255,255,255,.14);
+      --remote-text: #f1f3f1;
       --remote-muted: #aab2ac;
       --accent: #b8e6c2;
+      --track: rgba(255,255,255,.2);
     }
-
     * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
-    body { font-family: Arial, Helvetica, sans-serif; user-select: none; -webkit-user-select: none; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#000; }
+    body { font-family:Arial, Helvetica, sans-serif; user-select:none; -webkit-user-select:none; }
+    button, input { font:inherit; }
 
     #tv {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      background: #000;
-      cursor: pointer;
+      position:fixed; inset:0; display:grid; place-items:center; overflow:hidden;
+      background:#000; cursor:pointer;
     }
-
     #broadcast {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #000;
-      outline: none;
-      cursor: pointer;
+      display:block; width:100%; height:100%; object-fit:contain; background:#000;
+      outline:none; cursor:pointer;
     }
-
-    /* Breve nieve analógica al sintonizar otro canal. */
     #static {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      opacity: 0;
-      background-color: #fff;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
-      mix-blend-mode: screen;
+      position:absolute; inset:0; z-index:2; pointer-events:none; opacity:0;
+      background-color:#fff;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+      mix-blend-mode:screen;
     }
-    #static.flash { animation: tune .28s steps(2, end); }
-    @keyframes tune {
-      0% { opacity: 0; }
-      18% { opacity: .52; }
-      45% { opacity: .16; }
-      70% { opacity: .38; }
-      100% { opacity: 0; }
-    }
+    #static.flash { animation:tune .28s steps(2,end); }
+    @keyframes tune { 0%{opacity:0} 18%{opacity:.52} 45%{opacity:.16} 70%{opacity:.38} 100%{opacity:0} }
 
-    /* Pestaña mínima; el control remoto aparece sólo cuando se pulsa. */
     #remoteTab {
-      position: fixed;
-      z-index: 10;
-      right: max(12px, env(safe-area-inset-right));
-      bottom: max(14px, env(safe-area-inset-bottom));
-      width: 42px;
-      height: 74px;
-      border: 1px solid var(--remote-border);
-      border-radius: 13px;
-      color: #e5e9e6;
-      background: rgba(14,16,15,.76);
-      box-shadow: 0 5px 24px rgba(0,0,0,.42);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      opacity: .42;
-      transition: opacity .18s ease, transform .18s ease, background .18s ease;
+      position:fixed; z-index:10; right:max(14px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom));
+      width:62px; height:66px; border:1px solid rgba(210,240,218,.25); border-radius:18px;
+      color:#eaf5ed; background:linear-gradient(145deg,rgba(32,43,36,.92),rgba(8,11,9,.88));
+      box-shadow:0 8px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);
+      backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:3px; cursor:pointer; opacity:.78;
+      transition:opacity .18s ease,transform .18s ease,border-color .18s ease,box-shadow .18s ease;
     }
-    #remoteTab:hover, #remoteTab:focus-visible { opacity: 1; background: var(--remote); }
-    #remoteTab:focus-visible, .remote-button:focus-visible, #closeRemote:focus-visible, #creditsToggle:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 3px;
+    #remoteTab:hover, #remoteTab:focus-visible {
+      opacity:1; transform:translateY(-2px); border-color:rgba(184,230,194,.72);
+      box-shadow:0 10px 34px rgba(0,0,0,.58),0 0 20px rgba(184,230,194,.12),inset 0 1px 0 rgba(255,255,255,.12);
     }
-    .remote-glyph { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 1; }
-    .remote-glyph .dots { font-size: 15px; letter-spacing: 2px; transform: rotate(90deg); }
-    .remote-glyph .label { font-size: 7px; letter-spacing: .14em; writing-mode: vertical-rl; }
+    #remoteTab:focus-visible, .remote-button:focus-visible, #closeRemote:focus-visible,
+    #creditsToggle:focus-visible, input:focus-visible, #channelSelect:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    .remote-icon { width:27px; height:34px; filter:drop-shadow(0 2px 5px rgba(184,230,194,.18)); }
+    .remote-tab-label { color:#c6d9cb; font-size:7px; font-weight:800; letter-spacing:.18em; line-height:1; }
 
     #remotePanel {
-      position: fixed;
-      z-index: 11;
-      right: max(12px, env(safe-area-inset-right));
-      bottom: max(14px, env(safe-area-inset-bottom));
-      width: min(230px, calc(100vw - 28px));
-      padding: 13px;
-      border: 1px solid var(--remote-border);
-      border-radius: 17px;
-      color: var(--remote-text);
-      background: var(--remote);
-      box-shadow: 0 14px 45px rgba(0,0,0,.58);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      transform: translateY(8px) scale(.98);
-      transform-origin: bottom right;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+      position:fixed; z-index:11; right:max(12px,env(safe-area-inset-right)); bottom:max(14px,env(safe-area-inset-bottom));
+      width:min(355px,calc(100vw - 24px)); max-height:min(82vh,620px); overflow:auto;
+      padding:14px; border:1px solid var(--remote-border); border-radius:17px; color:var(--remote-text);
+      background:var(--remote); box-shadow:0 14px 45px rgba(0,0,0,.62); backdrop-filter:blur(18px);
+      -webkit-backdrop-filter:blur(18px); transform:translateY(8px) scale(.98); transform-origin:bottom right;
+      opacity:0; visibility:hidden; pointer-events:none;
+      transition:opacity .16s ease,transform .16s ease,visibility .16s ease;
     }
-    #remotePanel.open {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      transform: translateY(0) scale(1);
-    }
+    #remotePanel.open { opacity:1; visibility:visible; pointer-events:auto; transform:translateY(0) scale(1); }
     .remote-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
     .remote-title { color:var(--accent); font-size:10px; font-weight:800; letter-spacing:.19em; }
-    #closeRemote { border:0; padding:3px 5px; color:var(--remote-muted); background:transparent; font-size:17px; cursor:pointer; }
-    .channel-display {
-      padding:10px 11px;
-      border:1px solid rgba(255,255,255,.10);
-      border-radius:9px;
-      background:rgba(0,0,0,.28);
-      margin-bottom:10px;
-    }
+    #closeRemote { border:0; padding:3px 5px; color:var(--remote-muted); background:transparent; font-size:19px; cursor:pointer; }
+    .channel-display { padding:10px 11px; border:1px solid rgba(255,255,255,.1); border-radius:9px; background:rgba(0,0,0,.28); margin-bottom:12px; }
     #channelNumber { color:var(--accent); font-size:11px; letter-spacing:.14em; }
-    #channelName { margin-top:4px; color:var(--remote-muted); font-size:10px; line-height:1.35; overflow-wrap:anywhere; }
-    .remote-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    #channelName { margin-top:4px; color:var(--remote-muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+    .section-label { margin:12px 0 7px; color:#aeb8b1; font-size:9px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+    #channelSelect {
+      display:block; width:100%; min-height:40px; padding:0 34px 0 11px; border:1px solid rgba(184,230,194,.25);
+      border-radius:9px; color:var(--remote-text); background:#202722; font-size:11px; cursor:pointer;
+      text-overflow:ellipsis;
+    }
+    #channelSelect option { color:#f1f3f1; background:#202722; }
+    .timeline { display:grid; grid-template-columns:40px minmax(0,1fr) 40px; align-items:center; gap:7px; }
+    .time { color:#c3cac5; font-size:10px; font-variant-numeric:tabular-nums; text-align:center; }
+    input[type="range"] { width:100%; height:18px; margin:0; padding:0; accent-color:var(--accent); cursor:pointer; }
+    #progress { accent-color:#e8f5eb; }
+    .control-row { display:flex; align-items:center; gap:8px; }
     .remote-button {
-      min-height:39px;
-      border:1px solid rgba(255,255,255,.14);
-      border-radius:9px;
-      color:var(--remote-text);
-      background:rgba(255,255,255,.07);
-      font-weight:700;
-      font-size:11px;
-      cursor:pointer;
-      transition:background .15s ease, border-color .15s ease;
+      min-height:37px; padding:0 11px; border:1px solid rgba(255,255,255,.14); border-radius:9px;
+      color:var(--remote-text); background:rgba(255,255,255,.07); font-weight:700; font-size:10px;
+      cursor:pointer; transition:background .15s ease,border-color .15s ease; white-space:nowrap;
     }
     .remote-button:hover { background:rgba(184,230,194,.16); border-color:rgba(184,230,194,.45); }
+    .remote-button.active { color:#101712; background:var(--accent); border-color:var(--accent); }
+    .transport { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:9px; }
+    .transport .remote-button { padding:0 5px; }
+    .volume-row { display:grid; grid-template-columns:40px minmax(0,1fr) 47px; align-items:center; gap:8px; }
+    #volumeValue { color:#c3cac5; font-size:10px; text-align:right; font-variant-numeric:tabular-nums; }
+    .options-row { display:flex; align-items:center; gap:8px; margin-top:10px; }
+    .options-row .remote-button { flex:1; }
+    #speed { min-height:37px; flex:1; min-width:0; padding:0 9px; border:1px solid rgba(255,255,255,.14); border-radius:9px; color:var(--remote-text); background:#222724; font-size:10px; }
+    .channel-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; padding-top:11px; border-top:1px solid rgba(255,255,255,.09); }
     .remote-help { margin-top:10px; color:#859089; font-size:9px; line-height:1.45; text-align:center; }
     #creditsToggle { display:block; margin:9px auto 0; padding:4px 6px; border:0; color:#a9cdb2; background:transparent; font-size:9px; cursor:pointer; }
-    #credits { display:none; max-height:160px; overflow:auto; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.1); color:#aab2ac; font-size:9px; line-height:1.55; }
+    #credits { display:none; max-height:135px; overflow:auto; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.1); color:#aab2ac; font-size:9px; line-height:1.55; }
     #credits.open { display:block; }
     #credits a { color:#c5e8ce; }
     #status {
-      position:fixed;
-      z-index:8;
-      left:50%;
-      bottom:max(17px, env(safe-area-inset-bottom));
-      transform:translateX(-50%);
-      max-width:calc(100vw - 100px);
-      padding:7px 10px;
-      border:1px solid rgba(255,255,255,.12);
-      border-radius:20px;
-      color:rgba(255,255,255,.78);
-      background:rgba(0,0,0,.55);
-      font-size:10px;
-      text-align:center;
-      opacity:0;
-      pointer-events:none;
-      transition:opacity .2s ease;
+      position:fixed; z-index:8; left:50%; bottom:max(17px,env(safe-area-inset-bottom)); transform:translateX(-50%);
+      max-width:calc(100vw - 100px); padding:7px 10px; border:1px solid rgba(255,255,255,.12);
+      border-radius:20px; color:rgba(255,255,255,.78); background:rgba(0,0,0,.55); font-size:10px;
+      text-align:center; opacity:0; pointer-events:none; transition:opacity .2s ease;
     }
     #status.show { opacity:1; }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+    @media (max-width:420px) {
+      #remotePanel { right:8px; bottom:8px; width:calc(100vw - 16px); max-height:86vh; }
+      #remoteTab { right:9px; bottom:9px; }
     }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
   </style>
 </head>
 <body>
@@ -179,24 +124,68 @@
     <div id="static" aria-hidden="true"></div>
   </main>
 
-  <button id="remoteTab" type="button" aria-label="Abrir control remoto" aria-expanded="false" aria-controls="remotePanel">
-    <span class="remote-glyph" aria-hidden="true"><span class="dots">•••</span><span class="label">REMOTE</span></span>
+  <button id="remoteTab" type="button" aria-label="Abrir control remoto" aria-expanded="false" aria-controls="remotePanel" title="Abrir control remoto">
+    <svg class="remote-icon" viewBox="0 0 32 40" role="img" aria-hidden="true">
+      <defs>
+        <linearGradient id="remoteBody" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#eff9f0"/>
+          <stop offset="1" stop-color="#9fc8aa"/>
+        </linearGradient>
+      </defs>
+      <path d="M11 2.8 7.2 5.3 5.1 10v23.1c0 2.1 1.7 3.8 3.8 3.8h14.2c2.1 0 3.8-1.7 3.8-3.8V10l-2.1-4.7-3.8-2.5H11Z" fill="url(#remoteBody)" stroke="#e6f5e9" stroke-width="1.1"/>
+      <path d="M10 8.1h12M10 11h12" stroke="#56745e" stroke-width="1" stroke-linecap="round" opacity=".7"/>
+      <rect x="10" y="14.2" width="12" height="5.2" rx="1.5" fill="#46624e"/>
+      <circle cx="16" cy="16.8" r="1.1" fill="#c4edcc"/>
+      <path d="M11.3 25.4h3.2m-1.6-1.6v3.2" stroke="#46624e" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="20.3" cy="25.4" r="1.6" fill="#46624e"/>
+      <circle cx="16" cy="31.2" r="1.4" fill="#46624e" opacity=".75"/>
+    </svg>
+    <span class="remote-tab-label" aria-hidden="true">REMOTE</span>
   </button>
 
-  <aside id="remotePanel" aria-label="Control remoto">
+  <aside id="remotePanel" aria-label="Control remoto del reproductor">
     <div class="remote-head">
       <div class="remote-title">NEAVE TV · REMOTE</div>
       <button id="closeRemote" type="button" aria-label="Cerrar control remoto">×</button>
     </div>
     <div class="channel-display" aria-live="polite">
-      <div id="channelNumber">CH 01</div>
-      <div id="channelName">Preparando señal local…</div>
+      <div id="channelNumber">CH -- / --</div>
+      <div id="channelName">Buscando videos locales…</div>
     </div>
-    <div class="remote-actions">
-      <button class="remote-button" id="previousChannel" type="button">▲ CANAL</button>
-      <button class="remote-button" id="nextChannel" type="button">CANAL ▼</button>
+
+    <div class="section-label">Ir directamente a un video</div>
+    <select id="channelSelect" aria-label="Seleccionar video de la carpeta videos">
+      <option value="">Cargando lista de videos…</option>
+    </select>
+
+    <div class="section-label">Reproducción</div>
+    <div class="timeline">
+      <span class="time" id="currentTime">0:00</span>
+      <input id="progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Posición del video">
+      <span class="time" id="duration">0:00</span>
     </div>
-    <div class="remote-help">También podés hacer clic directamente sobre el video para sintonizar otro canal.</div>
+    <div class="transport">
+      <button class="remote-button" id="playPause" type="button" title="Reproducir o pausar">❚❚ PAUSA</button>
+      <button class="remote-button" id="restart" type="button" title="Volver al comienzo">↺ INICIO</button>
+      <button class="remote-button active" id="loopToggle" type="button" aria-pressed="true" title="Activar o desactivar repetición">↻ LOOP</button>
+      <select id="speed" aria-label="Velocidad de reproducción" title="Velocidad">
+        <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+    </div>
+
+    <div class="section-label">Volumen</div>
+    <div class="volume-row">
+      <button class="remote-button" id="muteToggle" type="button" title="Silenciar o activar sonido">🔊</button>
+      <input id="volume" type="range" min="0" max="100" value="80" step="1" aria-label="Volumen">
+      <span id="volumeValue">80%</span>
+    </div>
+
+    <div class="channel-actions">
+      <button class="remote-button" id="previousChannel" type="button">◀ CANAL ANTERIOR</button>
+      <button class="remote-button" id="nextChannel" type="button">CANAL SIGUIENTE ▶</button>
+    </div>
+    <div class="remote-help">Cerrá el control remoto y hacé clic en cualquier parte de la pantalla para cambiar de canal.</div>
     <button id="creditsToggle" type="button" aria-expanded="false">Créditos de los videos +</button>
     <div id="credits"></div>
   </aside>
@@ -206,50 +195,6 @@
   <script>
     'use strict';
 
-    // Los videos se sirven desde /videos. No se usan reproductores ni iframes externos.
-    const channels = [
-      {
-        title: 'Big Buck Bunny',
-        file: 'videos/big-buck-bunny.webm',
-        creator: 'Blender Foundation',
-        license: 'CC BY 3.0',
-        source: 'https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_with_VTT_acid_test.webm',
-        licenseUrl: 'https://creativecommons.org/licenses/by/3.0/'
-      },
-      {
-        title: 'WING IT!',
-        file: 'videos/wing-it.webm',
-        creator: 'Blender Studio',
-        license: 'CC BY 4.0',
-        source: 'https://commons.wikimedia.org/wiki/File:WING_IT!_-_Blender_Open_Movie-full_movie.webm',
-        licenseUrl: 'https://creativecommons.org/licenses/by/4.0/'
-      },
-      {
-        title: 'Not Broken · Commons Challenge',
-        file: 'videos/not-broken.webm',
-        creator: 'MinorMedia',
-        license: 'CC BY 4.0',
-        source: 'https://commons.wikimedia.org/wiki/File:Commons_challenge.webm',
-        licenseUrl: 'https://creativecommons.org/licenses/by/4.0/'
-      },
-      {
-        title: 'Stop Motion · 2011',
-        file: 'videos/stop-motion-2011.webm',
-        creator: 'VGuillevic',
-        license: 'CC BY 3.0',
-        source: 'https://commons.wikimedia.org/wiki/File:Stop_Motion_--_2011_(5_days_of_work).webm',
-        licenseUrl: 'https://creativecommons.org/licenses/by/3.0/'
-      },
-      {
-        title: 'Mural · Stop Motion',
-        file: 'videos/mural-stopmotion.webm',
-        creator: 'karolien soete',
-        license: 'CC BY 3.0',
-        source: 'https://commons.wikimedia.org/wiki/File:Mural-stopmotion.webm',
-        licenseUrl: 'https://creativecommons.org/licenses/by/3.0/'
-      }
-    ];
-
     const video = document.getElementById('broadcast');
     const staticFx = document.getElementById('static');
     const status = document.getElementById('status');
@@ -257,29 +202,62 @@
     const remotePanel = document.getElementById('remotePanel');
     const channelNumber = document.getElementById('channelNumber');
     const channelName = document.getElementById('channelName');
+    const channelSelect = document.getElementById('channelSelect');
     const credits = document.getElementById('credits');
+    const progress = document.getElementById('progress');
+    const currentTime = document.getElementById('currentTime');
+    const duration = document.getElementById('duration');
+    const playPause = document.getElementById('playPause');
+    const loopToggle = document.getElementById('loopToggle');
+    const muteToggle = document.getElementById('muteToggle');
+    const volume = document.getElementById('volume');
+    const volumeValue = document.getElementById('volumeValue');
+    const speed = document.getElementById('speed');
+
+    let channels = [];
     let current = -1;
     let hasInteracted = false;
+    let seeking = false;
     let statusTimer = null;
 
-    function renderCredits() {
-      credits.innerHTML = channels.map(item =>
-        `<p><strong>${item.title}</strong> — ${item.creator}. ${item.license}. ` +
-        `<a href="${item.source}" target="_blank" rel="noopener">Fuente</a> · ` +
-        `<a href="${item.licenseUrl}" target="_blank" rel="noopener">Licencia</a></p>`
-      ).join('');
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+      })[char]);
     }
 
-    function updateRemote() {
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+      const total = Math.floor(seconds);
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      return hours > 0
+        ? `${hours}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`
+        : `${minutes}:${String(secs).padStart(2,'0')}`;
+    }
+
+    function renderCredits() {
+      credits.innerHTML = channels.map(item => {
+        if (item.creator && item.license && item.source && item.licenseUrl) {
+          return `<p><strong>${escapeHtml(item.title)}</strong> — ${escapeHtml(item.creator)}. ${escapeHtml(item.license)}. ` +
+            `<a href="${escapeHtml(item.source)}" target="_blank" rel="noopener">Fuente</a> · ` +
+            `<a href="${escapeHtml(item.licenseUrl)}" target="_blank" rel="noopener">Licencia</a></p>`;
+        }
+        return `<p><strong>${escapeHtml(item.title)}</strong> — Archivo local agregado al proyecto.</p>`;
+      }).join('');
+    }
+
+    function updateChannelDisplay() {
       const item = channels[current];
       if (!item) return;
-      channelNumber.textContent = `CH ${String(current + 1).padStart(2, '0')} / ${String(channels.length).padStart(2, '0')}`;
+      channelNumber.textContent = `CH ${String(current + 1).padStart(2,'0')} / ${String(channels.length).padStart(2,'0')}`;
       channelName.textContent = item.title;
+      channelSelect.value = String(current);
     }
 
     function flashStatic() {
       staticFx.classList.remove('flash');
-      // Reinicia la animación sin recurrir a temporizadores de reproducción.
       void staticFx.offsetWidth;
       staticFx.classList.add('flash');
     }
@@ -288,7 +266,7 @@
       status.textContent = message;
       status.classList.add('show');
       window.clearTimeout(statusTimer);
-      statusTimer = window.setTimeout(() => status.classList.remove('show'), 2600);
+      statusTimer = window.setTimeout(() => status.classList.remove('show'), 3000);
     }
 
     function randomIndex(except = current) {
@@ -298,82 +276,219 @@
       return candidate;
     }
 
+    function updateTimeline() {
+      const total = video.duration;
+      currentTime.textContent = formatTime(video.currentTime);
+      duration.textContent = formatTime(total);
+      if (!seeking && Number.isFinite(total) && total > 0) {
+        progress.value = String(Math.round((video.currentTime / total) * 1000));
+      }
+    }
+
+    function updatePlayButton() {
+      playPause.textContent = video.paused ? '▶ PLAY' : '❚❚ PAUSA';
+      playPause.setAttribute('aria-label', video.paused ? 'Reproducir' : 'Pausar');
+    }
+
+    function updateVolumeUI() {
+      const percent = Math.round(video.volume * 100);
+      volume.value = String(percent);
+      volumeValue.textContent = `${percent}%`;
+      muteToggle.textContent = video.muted || percent === 0 ? '🔇' : percent < 50 ? '🔉' : '🔊';
+      muteToggle.classList.toggle('active', video.muted || percent === 0);
+    }
+
     async function tune(index, userGesture = false) {
-      if (index < 0 || index >= channels.length) return;
+      if (!channels.length || index < 0 || index >= channels.length) return;
       current = index;
       const item = channels[current];
-      updateRemote();
+      updateChannelDisplay();
       flashStatic();
 
       video.pause();
       video.removeAttribute('src');
       video.load();
       video.src = item.file;
-      video.loop = true;
+      video.loop = loopToggle.getAttribute('aria-pressed') === 'true';
+      video.playbackRate = Number(speed.value) || 1;
+      video.volume = Number(volume.value) / 100;
+      video.muted = !hasInteracted && !userGesture;
       video.controls = false;
       video.playsInline = true;
-      video.muted = !hasInteracted && !userGesture;
       video.load();
+      updateTimeline();
+      updateVolumeUI();
 
       try {
         await video.play();
         if (userGesture) hasInteracted = true;
       } catch (error) {
-        // Si el navegador bloquea autoplay con audio, sigue en silencio y el próximo clic habilita sonido.
         video.muted = true;
-        try { await video.play(); } catch (secondError) {
-          showStatus('No se pudo reproducir el archivo local. Revisá la carpeta videos/.');
+        try {
+          await video.play();
+          if (userGesture) showStatus('El navegador inició el video en silencio. Activá el sonido desde REMOTE.');
+        } catch (secondError) {
+          showStatus(`No se pudo reproducir ${item.title}. Revisá el formato y la carpeta videos/.`);
         }
       }
+      updatePlayButton();
     }
 
     function nextChannel() {
+      if (!channels.length) return;
       hasInteracted = true;
       video.muted = false;
       tune(randomIndex(), true);
     }
 
     function previousChannel() {
+      if (!channels.length) return;
       hasInteracted = true;
       video.muted = false;
       const previous = (current - 1 + channels.length) % channels.length;
       tune(previous, true);
     }
 
-    // Un clic en cualquier parte del video cambia el canal; nunca se muestran controles de reproducción.
-    document.getElementById('tv').addEventListener('click', nextChannel);
-    document.getElementById('nextChannel').addEventListener('click', nextChannel);
-    document.getElementById('previousChannel').addEventListener('click', previousChannel);
-
     function setRemote(open) {
       remotePanel.classList.toggle('open', open);
       remoteTab.style.display = open ? 'none' : 'flex';
       remoteTab.setAttribute('aria-expanded', String(open));
     }
+
+    // Cambiar canal al hacer clic en el video. No se muestran controles nativos.
+    document.getElementById('tv').addEventListener('click', nextChannel);
+    document.getElementById('nextChannel').addEventListener('click', nextChannel);
+    document.getElementById('previousChannel').addEventListener('click', previousChannel);
+    channelSelect.addEventListener('change', () => {
+      const selected = Number(channelSelect.value);
+      if (Number.isInteger(selected) && selected >= 0 && selected < channels.length) {
+        hasInteracted = true;
+        tune(selected, true);
+      }
+    });
+
     remoteTab.addEventListener('click', () => setRemote(true));
     document.getElementById('closeRemote').addEventListener('click', () => setRemote(false));
+    remotePanel.addEventListener('click', event => event.stopPropagation());
+    remoteTab.addEventListener('click', event => event.stopPropagation());
+
+    playPause.addEventListener('click', async () => {
+      hasInteracted = true;
+      if (video.paused) {
+        try { await video.play(); } catch (error) { showStatus('No se pudo reanudar el video.'); }
+      } else {
+        video.pause();
+      }
+      updatePlayButton();
+    });
+
+    document.getElementById('restart').addEventListener('click', () => {
+      video.currentTime = 0;
+      if (video.paused) video.play().catch(() => {});
+    });
+
+    loopToggle.addEventListener('click', () => {
+      video.loop = !video.loop;
+      loopToggle.classList.toggle('active', video.loop);
+      loopToggle.setAttribute('aria-pressed', String(video.loop));
+      loopToggle.textContent = video.loop ? '↻ LOOP' : '↻ SIN LOOP';
+    });
+
+    progress.addEventListener('pointerdown', () => { seeking = true; });
+    progress.addEventListener('input', () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        const target = (Number(progress.value) / 1000) * video.duration;
+        currentTime.textContent = formatTime(target);
+      }
+    });
+    function finishSeek() {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        video.currentTime = (Number(progress.value) / 1000) * video.duration;
+      }
+      seeking = false;
+      updateTimeline();
+    }
+    progress.addEventListener('change', finishSeek);
+    progress.addEventListener('pointerup', finishSeek);
+    progress.addEventListener('pointercancel', () => { seeking = false; updateTimeline(); });
+
+    muteToggle.addEventListener('click', () => {
+      hasInteracted = true;
+      video.muted = !video.muted;
+      if (!video.muted && video.volume === 0) video.volume = 0.8;
+      updateVolumeUI();
+    });
+    volume.addEventListener('input', () => {
+      hasInteracted = true;
+      video.volume = Number(volume.value) / 100;
+      if (video.volume > 0) video.muted = false;
+      updateVolumeUI();
+    });
+    speed.addEventListener('change', () => { video.playbackRate = Number(speed.value) || 1; });
+
     document.getElementById('creditsToggle').addEventListener('click', () => {
       const open = credits.classList.toggle('open');
       document.getElementById('creditsToggle').textContent = open ? 'Créditos de los videos −' : 'Créditos de los videos +';
       document.getElementById('creditsToggle').setAttribute('aria-expanded', String(open));
     });
 
-    // Los clics dentro del mando no llegan a la pantalla de video.
-    remotePanel.addEventListener('click', event => event.stopPropagation());
-    remoteTab.addEventListener('click', event => event.stopPropagation());
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && remotePanel.classList.contains('open')) setRemote(false);
-      if (event.key === 'ArrowRight') nextChannel();
-      if (event.key === 'ArrowLeft') previousChannel();
-    });
-
+    video.addEventListener('timeupdate', updateTimeline);
+    video.addEventListener('durationchange', updateTimeline);
+    video.addEventListener('loadedmetadata', updateTimeline);
+    video.addEventListener('play', updatePlayButton);
+    video.addEventListener('pause', updatePlayButton);
+    video.addEventListener('volumechange', updateVolumeUI);
+    video.addEventListener('ended', updatePlayButton);
     video.addEventListener('error', () => {
       const item = channels[current];
-      if (item) showStatus(`No se pudo cargar ${item.file}. Volvé a ejecutar ./download-videos.sh`);
+      if (item) showStatus(`No se pudo cargar ${item.title}. Revisá que el archivo exista y sea compatible.`);
     });
 
-    renderCredits();
-    tune(randomIndex(-1), false);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && remotePanel.classList.contains('open')) setRemote(false);
+      const targetIsControl = ['INPUT','SELECT','BUTTON'].includes(document.activeElement?.tagName);
+      if (!targetIsControl && event.key === 'ArrowRight') nextChannel();
+      if (!targetIsControl && event.key === 'ArrowLeft') previousChannel();
+    });
+
+    async function loadPlaylist() {
+      try {
+        const response = await fetch(`videos.json?v=${Date.now()}`, { cache:'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        channels = Array.isArray(data) ? data.filter(item => item && item.file && item.title) : [];
+      } catch (error) {
+        showStatus('No se encontró videos.json. Ejecutá ./start.sh para detectar los archivos locales.');
+        channelName.textContent = 'No se pudo cargar la lista de videos.';
+        return;
+      }
+
+      renderCredits();
+      channelSelect.replaceChildren();
+      channels.forEach((item, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = item.title;
+        channelSelect.appendChild(option);
+      });
+      if (!channels.length) {
+        channelName.textContent = 'No hay videos. Agregá archivos a la carpeta videos/.';
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = 'No hay videos disponibles';
+        channelSelect.appendChild(empty);
+        channelSelect.disabled = true;
+        showStatus('La carpeta videos/ está vacía. Agregá MP4 o WebM y reiniciá start.sh.');
+        return;
+      }
+      channelSelect.disabled = false;
+      tune(Math.floor(Math.random() * channels.length), false);
+      if (channels.length === 1) showStatus('1 video local disponible. Agregá más archivos a videos/ para tener más canales.');
+    }
+
+    updatePlayButton();
+    updateVolumeUI();
+    loadPlaylist();
   </script>
 </body>
 </html>

@@ -2,10 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Descarga una sola vez los videos si todavía no están en la carpeta local.
+# Descarga los videos de muestra sólo si aún no están presentes.
 bash ./download-videos.sh
 
-echo
-echo "NEAVE TV disponible en http://localhost:8000"
-echo "Abrí PORTS > 8000 > Open in Browser en GitHub Codespaces."
+# Descubre también los videos que el usuario haya añadido con cualquier nombre.
+python3 ./generate-playlist.py
+
+printf '\nNEAVE TV disponible en http://localhost:8000\n'
+printf 'Abrí PORTS > 8000 > Open in Browser en GitHub Codespaces.\n'
+printf 'Para agregar videos: copialos a videos/ y volvé a ejecutar ./start.sh.\n\n'
 python3 -m http.server 8000 --bind 0.0.0.0
