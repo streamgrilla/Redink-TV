@@ -52,7 +52,7 @@ class RangeRequestHandler(SimpleHTTPRequestHandler):
         range_header = self.headers.get("Range")
 
         if range_header:
-            match = re.fullmatch(r"bytes=(\\d*)-(\\d*)", range_header.strip())
+            match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
             if not match or size == 0:
                 return self._send_range_error(source, size)
 
