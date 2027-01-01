@@ -6,8 +6,8 @@
   "author": "Neave TV",
   "license": "UNLICENSED",
   "scripts": {
-    "start": "electron .",
-    "prepare:media": "python prepare-videos.py && python generate-playlist.py",
+    "start": "npm run prepare:media && electron .",
+    "prepare:media": "python import-videos.py && python restore-release-videos.py && python prepare-videos.py && python generate-playlist.py",
     "dist:win": "npm run prepare:media && electron-builder --win nsis portable --x64",
     "dist:win:dir": "npm run prepare:media && electron-builder --dir --win --x64"
   },
@@ -18,7 +18,7 @@
   "build": {
     "appId": "com.neavetv.desktop",
     "productName": "NEAVE TV",
-    "artifactName": "NEAVE-TV-${version}-${arch}.${ext}",
+    "artifactName": "NEAVE-TV-\${version}-\${arch}.\${ext}",
     "directories": {
       "output": "dist"
     },
@@ -68,7 +68,7 @@
       "shortcutName": "NEAVE TV"
     },
     "portable": {
-      "artifactName": "NEAVE-TV-${version}-portable-${arch}.${ext}"
+      "artifactName": "NEAVE-TV-\${version}-portable-\${arch}.\${ext}"
     }
   }
 }
