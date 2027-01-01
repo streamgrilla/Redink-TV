@@ -2,39 +2,55 @@
 
 Recreación de la experiencia clásica: el video ocupa toda la ventana, se reproduce desde archivos locales y un clic sobre la pantalla cambia a otro canal aleatorio.
 
-## Agregar tus propios videos
+## Importar tu archivo ZIP de videos
 
-No necesitás nombres especiales ni editar el HTML. Copiá tus archivos a la carpeta `videos/`. El nombre del archivo se muestra exactamente como está escrito en la carpeta, incluida la extensión:
+Si GitHub no te permite subir los MP4 desde la página web, no subas el ZIP al formulario del repositorio. Subí `videos.zip` directamente al espacio de trabajo de Codespaces:
 
-- `vacaciones.mp4` → canal “vacaciones.mp4”
-- `Mi video.webm` → canal “Mi video.webm”
-- `concierto-2025.mp4` → canal “concierto-2025.mp4”
+1. Descargá el ZIP con tus videos.
+2. Abrí este repositorio en GitHub Codespaces.
+3. Arrastrá `videos.zip` al explorador de archivos de Codespaces, en la raíz del proyecto (al mismo nivel que `start.sh`).
+4. En la terminal ejecutá:
+
+   ```bash
+   git pull origin main
+   chmod +x start.sh
+   ./start.sh
+   ```
+
+5. `start.sh` ejecutará `import-videos.py`, que extraerá los MP4/WebM de `videos.zip` a `videos/`, manteniendo los nombres originales. Luego generará `videos.json` y abrirá el servidor en el puerto 8000.
+
+El ZIP debe llamarse exactamente `videos.zip` y quedar en la raíz del proyecto. El archivo ZIP está incluido en `.gitignore`, así que no se añadirá accidentalmente al repositorio. Los videos extraídos quedan en `videos/`.
+
+## Guardar los videos en GitHub para conservarlos en el repositorio
+
+Después de extraerlos, podés guardarlos con Git desde la terminal de Codespaces:
+
+```bash
+git add videos/
+git commit -m "Add local Neave TV videos"
+git push origin main
+```
+
+Los diez MP4 de tu ZIP pesan entre aproximadamente 0,5 MB y 27,1 MB cada uno. GitHub limita las cargas desde el navegador a 25 MiB por archivo, pero permite archivos de hasta 100 MiB mediante Git desde la terminal. No agregues `videos.zip` al commit; el ZIP está ignorado y solo sirve para trasladar los archivos al Codespace.
+
+## Agregar videos manualmente
+
+También podés copiar archivos directamente a `videos/`. No necesitás nombres especiales ni editar el HTML. El nombre del archivo se muestra exactamente como está escrito, incluida la extensión.
 
 Formatos detectados: `.mp4`, `.m4v`, `.webm`, `.ogv` y `.ogg`. Para máxima compatibilidad se recomienda MP4 con video H.264 y audio AAC, o WebM con VP8/VP9.
 
-Después de agregar, borrar o renombrar videos, detené el servidor con `Ctrl+C` y volvé a ejecutar `./start.sh`. El script genera `videos.json` automáticamente e incluye cualquier archivo compatible dentro de `videos/`.
+Después de agregar, borrar o renombrar videos, detené el servidor con `Ctrl+C` y volvé a ejecutar `./start.sh`. El script genera `videos.json` automáticamente.
 
 ## Descargar videos desde enlaces directos autorizados
 
-Además de copiar archivos a `videos/`, podés automatizar descargas desde enlaces HTTPS directos a archivos multimedia. Editá `videos-downloads.txt` y agregá una línea por video con este formato:
+Además de copiar archivos a `videos/`, podés automatizar descargas desde enlaces HTTPS directos a archivos multimedia. Editá `videos-downloads.txt` con este formato:
 
 ```text
 Nombre exacto.mp4|https://servidor.example/descargas/video.mp4
 Otro video.webm|https://servidor.example/descargas/otro-video.webm
 ```
 
-Al ejecutar `./start.sh`, `download-videos.sh` descarga los archivos que todavía no existan en `videos/`. Conserva los archivos existentes, comprueba que la respuesta no sea una página HTML y luego `generate-playlist.py` los añade al selector del control remoto. Si un enlace falla, el script informa el error y continúa con los demás.
-
-## Importante sobre los nueve enlaces de YouTube
-
-Los nueve enlaces compartidos están guardados en `youtube-links.txt` con sus títulos. Ese archivo es un catálogo de referencias: **no contiene los archivos de video**. El actualizador `update-youtube-titles.py` consulta los títulos públicos mediante el endpoint oEmbed de YouTube; no descarga contenido audiovisual.
-
-Los enlaces `youtube.com/watch` y `youtube.com/shorts` son páginas de reproducción, no URLs directas a archivos MP4/WebM. La autorización del creador por sí sola no sustituye las condiciones de YouTube: sus términos establecen que la descarga fuera de las funciones del servicio requiere autorización del propio servicio y, cuando corresponda, de los titulares de derechos. La ayuda oficial de YouTube indica que desde Studio pueden descargarse los videos que subiste vos, no los de otros usuarios:
-
-- https://www.youtube.com/t/terms
-- https://support.google.com/youtube/answer/56100
-
-Para tener esos nueve videos como archivos locales, pedile a cada titular el archivo original o una URL HTTPS directa autorizada de descarga y agregala a `videos-downloads.txt`. Si alguno es un video que subiste vos, podés descargarlo desde YouTube Studio o Google Takeout.
+Los enlaces `youtube.com/watch` y `youtube.com/shorts` son páginas de reproducción, no URLs directas a archivos. Los nueve enlaces originales y sus títulos están en `youtube-links.txt`; el actualizador de títulos consulta metadatos públicos, pero no descarga el video. Para tener esos videos localmente, usá los archivos originales que te proporcionaron sus titulares o enlaces directos autorizados de descarga.
 
 ## Controles
 
@@ -57,25 +73,6 @@ La pestaña **REMOTE** abre un panel estilo reproductor de video con:
 - Lista desplegable con todos los videos locales, mostrando el nombre exacto de cada archivo.
 
 La lista de videos aparece únicamente cuando abrís el control remoto. La pestaña cerrada usa un ícono de mando a distancia.
-
-## Ejecutar en GitHub Codespaces
-
-1. Abrí Codespaces en este repositorio.
-2. En la terminal, ejecutá:
-
-   ```bash
-   chmod +x start.sh
-   ./start.sh
-   ```
-
-3. El script actualiza los títulos de YouTube, descarga las URLs HTTPS directas configuradas en `videos-downloads.txt`, y genera `videos.json` a partir de los archivos reales en `videos/`.
-4. Abrí **PORTS / PUERTOS**, buscá el puerto `8000` y pulsá **Open in Browser**.
-
-**Si eliminaste los archivos de muestra y no agregaste videos propios ni URLs directas, la carpeta `videos/` quedará vacía.** Los nueve enlaces de YouTube no se convierten automáticamente en archivos locales.
-
-## Créditos
-
-Los créditos y licencias de los videos deben añadirse cuando corresponda. Para videos propios, podés incluir la información de atribución junto a su archivo.
 
 ## Cambio automático de canal
 
