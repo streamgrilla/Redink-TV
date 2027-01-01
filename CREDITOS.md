@@ -16,3 +16,8 @@ Los archivos se descargan desde Wikimedia Commons a la carpeta `videos/` del pro
 - CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 Se mantienen los archivos completos sin recortar ni modificar. En particular, Big Buck Bunny conserva su secuencia final de créditos, conforme a las indicaciones de atribución del proyecto original. Las marcas y nombres de cada producción pertenecen a sus respectivos titulares; esta recreación no está afiliada a Neave, Blender Foundation ni a los autores listados.
+
+
+## Videos agregados por el usuario
+
+Los videos incorporados mediante `videos-downloads.txt` o copiados manualmente a `videos/` son responsabilidad de quien los agrega. Conservá las atribuciones, licencias y autorizaciones correspondientes junto con cada archivo.

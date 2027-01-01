@@ -16,6 +16,28 @@ Después de agregar, borrar o renombrar videos, detené el servidor con `Ctrl+C`
 
 > Por seguridad, una web no puede explorar automáticamente las carpetas de tu computadora. Los videos deben copiarse a `videos/` dentro del proyecto. Si querés que formen parte de una futura versión `.exe`, incluí también esos archivos al empaquetar.
 
+## Descargar videos desde enlaces autorizados
+
+Además de copiar archivos a `videos/`, podés automatizar descargas desde enlaces HTTP(S) directos a archivos multimedia. Editá `videos-downloads.txt` y agregá una línea por video con este formato:
+
+```text
+Nombre exacto.mp4|https://servidor.example/descargas/video.mp4
+Otro video.webm|https://servidor.example/descargas/otro-video.webm
+```
+
+Al ejecutar `./start.sh`, `download-videos.sh` descargará los archivos que todavía no existan en `videos/`. Si ya están, los conservará y no los volverá a descargar. Después, `generate-playlist.py` los añadirá automáticamente al selector del control remoto. Para actualizar un archivo, borrá primero la copia correspondiente de `videos/` y volvé a ejecutar el script.
+
+**Importante sobre YouTube:** los enlaces `youtube.com/watch` y `youtube.com/shorts` son páginas de reproducción, no enlaces directos a archivos MP4/WebM. La autorización del creador no sustituye las condiciones de descarga de YouTube. Para esos videos, pedile al titular el archivo original o un enlace directo de descarga autorizado. Si son videos que vos subiste, YouTube ofrece la descarga desde YouTube Studio o Google Takeout. <https://support.google.com/youtube/answer/56100>.
+
+
+## Enlaces y títulos de YouTube
+
+Los nueve enlaces compartidos se guardan en `youtube-links.txt` junto con sus títulos (formato TSV, una pestaña entre título y enlace). El archivo `update-youtube-titles.py` consulta el endpoint público oEmbed de YouTube para recuperar el título exacto de cada video o Short. `start.sh` ejecuta esa actualización automáticamente al iniciar.
+
+Si no hay conexión, o un video es privado, está eliminado o no permite inserción, el script conserva un rótulo pendiente en lugar de inventar un título y vuelve a intentarlo en el próximo inicio. También podés actualizar el catálogo manualmente con `python3 update-youtube-titles.py`. Esta consulta obtiene metadatos públicos; no descarga los videos.
+
+Los enlaces de YouTube son direcciones de reproducción, no URLs directas a archivos MP4/WebM, por lo que el descargador de `videos-downloads.txt` no los trata como archivos. Para incorporarlos como videos locales, agregá los archivos originales o enlaces directos autorizados de descarga en `videos-downloads.txt`.
+
 ## Controles
 
 ### Pantalla principal

@@ -1,0 +1,14 @@
+# Catálogo de enlaces de YouTube para Neave TV.
+# Formato TSV: TÍTULO<TAB>URL (se conserva el título original)
+# Los títulos públicos se actualizan automáticamente con YouTube oEmbed al iniciar ./start.sh.
+# Si un video es privado, no permite inserción o la consulta no responde, se conserva un rótulo pendiente.
+
+Título pendiente de consulta (Miq7n6VpOPk)	https://www.youtube.com/watch?v=Miq7n6VpOPk&sttick=0
+Título pendiente de consulta (qDl5DeTKLjI)	https://www.youtube.com/shorts/qDl5DeTKLjI
+Título pendiente de consulta (qSvC_mB7zoU)	https://www.youtube.com/watch?v=qSvC_mB7zoU
+Fresh Guacamole by PES | Oscar Nominated Short	https://www.youtube.com/watch?v=dNJdJIwCF_Y
+Título pendiente de consulta (d0mWPwsa2ec)	https://www.youtube.com/watch?v=d0mWPwsa2ec
+Título pendiente de consulta (vThOpUjwswg)	https://www.youtube.com/watch?v=vThOpUjwswg
+LA DESESPERACION DE FOXY !! - Video Reaccion | Fernanfloo	https://www.youtube.com/watch?v=oyioFm719zg
+Título pendiente de consulta (z6xSt6m9QZU)	https://www.youtube.com/shorts/z6xSt6m9QZU
+Título pendiente de consulta (vGeDHGly7Go)	https://www.youtube.com/watch?v=vGeDHGly7Go

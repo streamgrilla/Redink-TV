@@ -2,6 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Actualiza los títulos públicos de los nueve enlaces de YouTube (no descarga los videos).
+# La consulta es opcional: si no hay conexión o algún video no permite metadatos, el inicio continúa.
+echo "Actualizando títulos de los enlaces de YouTube ..."
+python3 ./update-youtube-titles.py || echo "Aviso: no se pudieron actualizar todos los títulos."
+
 # Descarga los videos de muestra sólo si aún no están presentes.
 bash ./download-videos.sh
 

@@ -1,0 +1,8 @@
+# Descargas opcionales desde enlaces DIRECTOS a archivos de video autorizados.
+# Formato: nombre-del-archivo.mp4|https://servidor/ruta/archivo.mp4
+# Ejemplo: Mi video.mp4|https://archivos.ejemplo.com/Mi%20video.mp4
+# No pegues enlaces de reproducción como youtube.com/watch?v=... aquí.
+# Pedile al autor el archivo original o un enlace directo de descarga.
+
+# Enlaces de reproducción de YouTube (solo referencia; no son descargas directas):
+# Ver youtube-links.txt para la lista completa de los 9 enlaces.
