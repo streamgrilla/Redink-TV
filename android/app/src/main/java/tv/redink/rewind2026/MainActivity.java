@@ -451,7 +451,7 @@ public class MainActivity extends Activity {
                 "document.getElementById('remotePanel')?.classList.contains('open') ? 'open' : 'closed';",
                 state -> {
                     if (webView == null) return;
-                    if ("\\"open\\"".equals(state)) {
+                    if ("\"open\"".equals(state)) {
                         webView.evaluateJavascript("document.getElementById('closeRemote')?.click();", null);
                     } else {
                         finish();
