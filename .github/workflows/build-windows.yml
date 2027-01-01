@@ -63,18 +63,60 @@ jobs:
       - name: Install Electron dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Build and publish Windows installer and portable executable
+      - name: Build Windows installer and portable executable
         shell: pwsh
-        run: npx electron-builder --win nsis portable --x64 --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          EP_GH_IGNORE_TIME: 'true'
+        run: npx electron-builder --win nsis portable --x64 --publish never
 
-      - name: Upload Windows executables as workflow artifact
+      - name: Save Windows executables as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: NEAVE-TV-Windows
           path: |
-            dist/*.exe
+            dist/NEAVE-TV-*-x64.exe
+            dist/NEAVE-TV-*-portable-x64.exe
           if-no-files-found: error
           retention-days: 30
+
+      - name: Create or update GitHub Release with both executables
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repository = $env:GITHUB_REPOSITORY
+          $version = (node -p "require('./package.json').version").Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($version)) {
+            throw "No se pudo obtener la versión desde package.json."
+          }
+
+          $tag = "v$version"
+          $installer = (Resolve-Path "dist/NEAVE-TV-$version-x64.exe").Path
+          $portable = (Resolve-Path "dist/NEAVE-TV-$version-portable-x64.exe").Path
+          $assets = @($installer, $portable)
+
+          Write-Host "Verificando tag $tag..."
+          gh api "repos/$repository/git/ref/tags/$tag" 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "El tag no existe. Creándolo sobre el commit compilado..."
+            gh api --method POST "repos/$repository/git/refs" -f "ref=refs/tags/$tag" -f "sha=$env:GITHUB_SHA" | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              throw "No se pudo crear el tag $tag."
+            }
+          }
+
+          Write-Host "Verificando si ya existe la Release $tag..."
+          gh release view $tag --repo $repository 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "La Release ya existe. Actualizando los dos ejecutables..."
+            gh release upload $tag @assets --clobber --repo $repository
+          }
+          else {
+            Write-Host "Creando Release $tag con instalador y portable..."
+            gh release create $tag @assets --verify-tag --title "NEAVE TV $tag" --notes "Aplicación de escritorio NEAVE TV para Windows x64. Incluye instalador NSIS y versión portable." --repo $repository
+          }
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Falló la publicación de los ejecutables en GitHub Releases."
+          }
+
+          Write-Host "Publicación completada: instalador y portable."
