@@ -10,6 +10,7 @@ on:
       - 'main.cjs'
       - 'package.json'
       - 'prepare-videos.py'
+      - 'restore-release-videos.py'
       - 'import-videos.py'
       - 'download-videos.sh'
       - 'start.sh'
@@ -24,7 +25,7 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,13 +40,21 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install 7-Zip for multipart RAR extraction
+        shell: pwsh
+        run: choco install 7zip -y --no-progress
+
       - name: Install FFmpeg for AVI conversion
         shell: pwsh
         run: choco install ffmpeg -y --no-progress
 
-      - name: Prepare local videos and playlist
+      - name: Restore release videos and prepare playlist
         shell: pwsh
         run: |
+          python import-videos.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python restore-release-videos.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python prepare-videos.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python generate-playlist.py
