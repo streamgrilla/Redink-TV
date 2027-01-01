@@ -59,7 +59,7 @@ def main() -> int:
             continue
 
         temporary.replace(destination)
-        print(f"✓ Convertido: {destination.name} ({destination.stat().st_size / (1024 * 1024):.1f} MiB)")
+        print(f"Convertido: {destination.name} ({destination.stat().st_size / (1024 * 1024):.1f} MiB)")
         converted += 1
 
     print(f"\nPreparación AVI: {converted} convertido(s), {failed} con error.")
