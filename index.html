@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="Neave TV: una televisión de videos locales que cambia de canal con un clic.">
-  <title>NEAVE TV</title>
+  <meta name="theme-color" content="#a90024">
+  <meta name="description" content="Redink TV - Redink Rewind 2026: una televisión de videos locales que cambia de canal con un clic.">
+  <title>Redink TV - Redink Rewind 2026</title>
   <style>
     :root {
       color-scheme: dark;
-      --remote: rgba(17, 19, 18, .96);
-      --remote-border: rgba(255,255,255,.14);
-      --remote-text: #f1f3f1;
-      --remote-muted: #aab2ac;
-      --accent: #b8e6c2;
-      --track: rgba(255,255,255,.2);
+      --remote: rgba(24, 7, 11, .97);
+      --remote-border: rgba(255,72,98,.34);
+      --remote-text: #fff1f3;
+      --remote-muted: #d1a7ae;
+      --accent: #ed163d;
+      --track: rgba(255,70,95,.28);
     }
     * { box-sizing: border-box; }
     html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#000; }
@@ -42,21 +42,21 @@
 
     #remoteTab {
       position:fixed; z-index:10; right:max(14px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom));
-      width:62px; height:66px; border:1px solid rgba(210,240,218,.25); border-radius:18px;
-      color:#eaf5ed; background:linear-gradient(145deg,rgba(32,43,36,.92),rgba(8,11,9,.88));
+      width:62px; height:66px; border:1px solid rgba(255,75,101,.42); border-radius:18px;
+      color:#fff0f2; background:linear-gradient(145deg,rgba(112,13,34,.96),rgba(25,5,11,.94));
       box-shadow:0 8px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);
       backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); display:flex; flex-direction:column;
       align-items:center; justify-content:center; gap:3px; cursor:pointer; opacity:.78;
       transition:opacity .18s ease,transform .18s ease,border-color .18s ease,box-shadow .18s ease;
     }
     #remoteTab:hover, #remoteTab:focus-visible {
-      opacity:1; transform:translateY(-2px); border-color:rgba(184,230,194,.72);
-      box-shadow:0 10px 34px rgba(0,0,0,.58),0 0 20px rgba(184,230,194,.12),inset 0 1px 0 rgba(255,255,255,.12);
+      opacity:1; transform:translateY(-2px); border-color:rgba(255,85,110,.86);
+      box-shadow:0 10px 34px rgba(0,0,0,.58),0 0 20px rgba(237,22,61,.25),inset 0 1px 0 rgba(255,255,255,.12);
     }
     #remoteTab:focus-visible, .remote-button:focus-visible, #closeRemote:focus-visible,
     #creditsToggle:focus-visible, input:focus-visible, #channelSelect:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-    .remote-icon { width:27px; height:34px; filter:drop-shadow(0 2px 5px rgba(184,230,194,.18)); }
-    .remote-tab-label { color:#c6d9cb; font-size:7px; font-weight:800; letter-spacing:.18em; line-height:1; }
+    .remote-icon { width:27px; height:34px; filter:drop-shadow(0 2px 5px rgba(237,22,61,.28)); }
+    .remote-tab-label { color:#ffd0d8; font-size:7px; font-weight:800; letter-spacing:.18em; line-height:1; }
 
     #remotePanel {
       position:fixed; z-index:11; right:max(12px,env(safe-area-inset-right)); bottom:max(14px,env(safe-area-inset-bottom));
@@ -69,44 +69,44 @@
     }
     #remotePanel.open { opacity:1; visibility:visible; pointer-events:auto; transform:translateY(0) scale(1); }
     .remote-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
-    .remote-title { color:var(--accent); font-size:10px; font-weight:800; letter-spacing:.19em; }
+    .remote-title { color:#ff536f; font-size:10px; font-weight:800; letter-spacing:.19em; }
     #closeRemote { border:0; padding:3px 5px; color:var(--remote-muted); background:transparent; font-size:19px; cursor:pointer; }
-    .channel-display { padding:10px 11px; border:1px solid rgba(255,255,255,.1); border-radius:9px; background:rgba(0,0,0,.28); margin-bottom:12px; }
+    .channel-display { padding:10px 11px; border:1px solid rgba(255,72,98,.22); border-radius:9px; background:rgba(36,5,13,.58); margin-bottom:12px; }
     #channelNumber { color:var(--accent); font-size:11px; letter-spacing:.14em; }
     #channelName { margin-top:4px; color:var(--remote-muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
-    .section-label { margin:12px 0 7px; color:#aeb8b1; font-size:9px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+    .section-label { margin:12px 0 7px; color:#d4a3ab; font-size:9px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
     #channelSelect {
-      display:block; width:100%; min-height:40px; padding:0 34px 0 11px; border:1px solid rgba(184,230,194,.25);
-      border-radius:9px; color:var(--remote-text); background:#202722; font-size:11px; cursor:pointer;
+      display:block; width:100%; min-height:40px; padding:0 34px 0 11px; border:1px solid rgba(255,72,98,.38);
+      border-radius:9px; color:var(--remote-text); background:#2b0d15; font-size:11px; cursor:pointer;
       text-overflow:ellipsis;
     }
-    #channelSelect option { color:#f1f3f1; background:#202722; }
+    #channelSelect option { color:#fff1f3; background:#2b0d15; }
     .timeline { display:grid; grid-template-columns:40px minmax(0,1fr) 40px; align-items:center; gap:7px; }
     .time { color:#c3cac5; font-size:10px; font-variant-numeric:tabular-nums; text-align:center; }
     input[type="range"] { width:100%; height:18px; margin:0; padding:0; accent-color:var(--accent); cursor:pointer; }
-    #progress { accent-color:#e8f5eb; touch-action:pan-y; }
+    #progress { accent-color:#ff9aaa; touch-action:pan-y; }
     #progress:disabled { opacity:.35; cursor:not-allowed; }
     .control-row { display:flex; align-items:center; gap:8px; }
     .remote-button {
-      min-height:37px; padding:0 11px; border:1px solid rgba(255,255,255,.14); border-radius:9px;
-      color:var(--remote-text); background:rgba(255,255,255,.07); font-weight:700; font-size:10px;
+      min-height:37px; padding:0 11px; border:1px solid rgba(255,90,112,.25); border-radius:9px;
+      color:var(--remote-text); background:rgba(150,15,43,.22); font-weight:700; font-size:10px;
       cursor:pointer; transition:background .15s ease,border-color .15s ease; white-space:nowrap;
     }
-    .remote-button:hover { background:rgba(184,230,194,.16); border-color:rgba(184,230,194,.45); }
-    .remote-button.active { color:#101712; background:var(--accent); border-color:var(--accent); }
+    .remote-button:hover { background:rgba(237,22,61,.24); border-color:rgba(255,90,112,.7); }
+    .remote-button.active { color:#fff; background:#c8102e; border-color:#ff536f; }
     .transport { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:9px; }
     .transport .remote-button { padding:0 5px; }
     .volume-row { display:grid; grid-template-columns:40px minmax(0,1fr) 47px; align-items:center; gap:8px; }
     #volumeValue { color:#c3cac5; font-size:10px; text-align:right; font-variant-numeric:tabular-nums; }
     .options-row { display:flex; align-items:center; gap:8px; margin-top:10px; }
     .options-row .remote-button { flex:1; }
-    #speed { min-height:37px; flex:1; min-width:0; padding:0 9px; border:1px solid rgba(255,255,255,.14); border-radius:9px; color:var(--remote-text); background:#222724; font-size:10px; }
+    #speed { min-height:37px; flex:1; min-width:0; padding:0 9px; border:1px solid rgba(255,90,112,.3); border-radius:9px; color:var(--remote-text); background:#2b0d15; font-size:10px; }
     .channel-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; padding-top:11px; border-top:1px solid rgba(255,255,255,.09); }
     .remote-help { margin-top:10px; color:#859089; font-size:9px; line-height:1.45; text-align:center; }
-    #creditsToggle { display:block; margin:9px auto 0; padding:4px 6px; border:0; color:#a9cdb2; background:transparent; font-size:9px; cursor:pointer; }
+    #creditsToggle { display:block; margin:9px auto 0; padding:4px 6px; border:0; color:#ff9aaa; background:transparent; font-size:9px; cursor:pointer; }
     #credits { display:none; max-height:135px; overflow:auto; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.1); color:#aab2ac; font-size:9px; line-height:1.55; }
     #credits.open { display:block; }
-    #credits a { color:#c5e8ce; }
+    #credits a { color:#ffb6c2; }
     #status {
       position:fixed; z-index:8; left:50%; bottom:max(17px,env(safe-area-inset-bottom)); transform:translateX(-50%);
       max-width:calc(100vw - 100px); padding:7px 10px; border:1px solid rgba(255,255,255,.12);
@@ -122,7 +122,7 @@
   </style>
 </head>
 <body>
-  <main id="tv" aria-label="Neave TV. Hacé clic en el video para cambiar de canal.">
+  <main id="tv" aria-label="Redink TV. Hacé clic en el video para cambiar de canal.">
     <video id="broadcast" autoplay muted playsinline preload="auto"></video>
     <div id="static" aria-hidden="true"></div>
   </main>
@@ -131,14 +131,14 @@
     <svg class="remote-icon" viewBox="0 0 32 40" role="img" aria-hidden="true">
       <defs>
         <linearGradient id="remoteBody" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#eff9f0"/>
-          <stop offset="1" stop-color="#9fc8aa"/>
+          <stop offset="0" stop-color="#ff647e"/>
+          <stop offset="1" stop-color="#9c0927"/>
         </linearGradient>
       </defs>
-      <path d="M11 2.8 7.2 5.3 5.1 10v23.1c0 2.1 1.7 3.8 3.8 3.8h14.2c2.1 0 3.8-1.7 3.8-3.8V10l-2.1-4.7-3.8-2.5H11Z" fill="url(#remoteBody)" stroke="#e6f5e9" stroke-width="1.1"/>
-      <path d="M10 8.1h12M10 11h12" stroke="#56745e" stroke-width="1" stroke-linecap="round" opacity=".7"/>
-      <rect x="10" y="14.2" width="12" height="5.2" rx="1.5" fill="#46624e"/>
-      <circle cx="16" cy="16.8" r="1.1" fill="#c4edcc"/>
+      <path d="M11 2.8 7.2 5.3 5.1 10v23.1c0 2.1 1.7 3.8 3.8 3.8h14.2c2.1 0 3.8-1.7 3.8-3.8V10l-2.1-4.7-3.8-2.5H11Z" fill="url(#remoteBody)" stroke="#ffd7de" stroke-width="1.1"/>
+      <path d="M10 8.1h12M10 11h12" stroke="#7b2032" stroke-width="1" stroke-linecap="round" opacity=".7"/>
+      <rect x="10" y="14.2" width="12" height="5.2" rx="1.5" fill="#681126"/>
+      <circle cx="16" cy="16.8" r="1.1" fill="#ffd0d8"/>
       <path d="M11.3 25.4h3.2m-1.6-1.6v3.2" stroke="#46624e" stroke-width="1.5" stroke-linecap="round"/>
       <circle cx="20.3" cy="25.4" r="1.6" fill="#46624e"/>
       <circle cx="16" cy="31.2" r="1.4" fill="#46624e" opacity=".75"/>
@@ -148,7 +148,7 @@
 
   <aside id="remotePanel" aria-label="Control remoto del reproductor">
     <div class="remote-head">
-      <div class="remote-title">NEAVE TV · REMOTE</div>
+      <div class="remote-title">REDINK TV · REMOTE</div>
       <button id="closeRemote" type="button" aria-label="Cerrar control remoto">×</button>
     </div>
     <div class="channel-display" aria-live="polite">

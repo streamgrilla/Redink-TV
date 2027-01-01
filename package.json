@@ -1,14 +1,14 @@
 {
-  "name": "neave-tv",
-  "version": "1.0.0",
-  "description": "Neave TV local video channel player",
+  "name": "redink-tv",
+  "version": "1.0.1",
+  "description": "Redink TV - Redink Rewind 2026 desktop video channel player",
   "main": "main.cjs",
   "author": "Neave TV",
   "license": "UNLICENSED",
   "scripts": {
     "start": "npm run prepare:media && electron .",
     "prepare:media": "python import-videos.py && python restore-release-videos.py && python prepare-videos.py && python generate-playlist.py",
-    "dist:win": "npm run prepare:media && electron-builder --win nsis portable --x64 --publish never",
+    "dist:win": "npm run prepare:media && electron-builder --win nsis --x64 --publish never",
     "dist:win:dir": "npm run prepare:media && electron-builder --dir --win --x64 --publish never"
   },
   "devDependencies": {
@@ -17,8 +17,8 @@
   },
   "build": {
     "appId": "com.neavetv.desktop",
-    "productName": "NEAVE TV",
-    "artifactName": "NEAVE-TV-${version}-${arch}.${ext}",
+    "productName": "Redink TV - Redink Rewind 2026",
+    "artifactName": "Redink-TV-Redink-Rewind-2026-${version}-Setup-${arch}.${ext}",
     "directories": {
       "output": "dist"
     },
@@ -28,7 +28,8 @@
       "videos.json",
       "CREDITOS.md",
       "youtube-links.txt",
-      "!videos.zip"
+      "!videos.zip",
+      "redink-icon.ico"
     ],
     "extraResources": [
       {
@@ -50,15 +51,10 @@
       "releaseType": "release"
     },
     "win": {
+      "icon": "redink-icon.ico",
       "target": [
         {
           "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "portable",
           "arch": [
             "x64"
           ]
@@ -71,10 +67,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "NEAVE TV"
-    },
-    "portable": {
-      "artifactName": "NEAVE-TV-${version}-portable-${arch}.${ext}"
+      "shortcutName": "Redink TV - Redink Rewind 2026"
     }
   }
 }

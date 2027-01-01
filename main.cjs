@@ -20,6 +20,8 @@ const MIME = {
   '.ogg': 'video/ogg'
 };
 
+app.setName('Redink TV - Redink Rewind 2026');
+
 let localServer;
 let mainWindow;
 
@@ -159,7 +161,8 @@ async function openApp() {
     minWidth: 480,
     minHeight: 360,
     backgroundColor: '#000000',
-    title: 'NEAVE TV',
+    title: 'Redink TV - Redink Rewind 2026',
+    icon: path.join(__dirname, 'redink-icon.ico'),
     autoHideMenuBar: true,
     show: false,
     webPreferences: {

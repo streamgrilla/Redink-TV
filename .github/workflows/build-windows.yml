@@ -1,4 +1,4 @@
-name: Build NEAVE TV for Windows
+name: Build Redink TV - Redink Rewind 2026 for Windows
 
 on:
   workflow_dispatch:
@@ -9,6 +9,8 @@ on:
       - 'index.html'
       - 'main.cjs'
       - 'package.json'
+      - 'redink-icon.ico'
+      - 'README.md'
       - 'prepare-videos.py'
       - 'restore-release-videos.py'
       - 'import-videos.py'
@@ -63,21 +65,19 @@ jobs:
       - name: Install Electron dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Build Windows installer and portable executable
+      - name: Build Windows NSIS installer only
         shell: pwsh
-        run: npx electron-builder --win nsis portable --x64 --publish never
+        run: npx electron-builder --win nsis --x64 --publish never
 
-      - name: Save Windows executables as workflow artifact
+      - name: Save Windows installer as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NEAVE-TV-Windows
-          path: |
-            dist/NEAVE-TV-*-x64.exe
-            dist/NEAVE-TV-*-portable-x64.exe
+          name: Redink-TV-Redink-Rewind-2026-Setup
+          path: dist/Redink-TV-Redink-Rewind-2026-*-Setup-x64.exe
           if-no-files-found: error
           retention-days: 30
 
-      - name: Create or update GitHub Release with both executables
+      - name: Create or update GitHub Release with installer only
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -90,33 +90,30 @@ jobs:
           }
 
           $tag = "v$version"
-          $installer = (Resolve-Path "dist/NEAVE-TV-$version-x64.exe").Path
-          $portable = (Resolve-Path "dist/NEAVE-TV-$version-portable-x64.exe").Path
-          $assets = @($installer, $portable)
+          $installer = (Resolve-Path "dist/Redink-TV-Redink-Rewind-2026-$version-Setup-x64.exe").Path
 
           Write-Host "Verificando tag $tag..."
           gh api "repos/$repository/git/ref/tags/$tag" 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            Write-Host "El tag no existe. Creándolo sobre el commit compilado..."
             gh api --method POST "repos/$repository/git/refs" -f "ref=refs/tags/$tag" -f "sha=$env:GITHUB_SHA" | Out-Null
-            if ($LASTEXITCODE -ne 0) {
-              throw "No se pudo crear el tag $tag."
-            }
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo crear el tag $tag." }
           }
 
-          Write-Host "Verificando si ya existe la Release $tag..."
           gh release view $tag --repo $repository 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
-            Write-Host "La Release ya existe. Actualizando los dos ejecutables..."
-            gh release upload $tag @assets --clobber --repo $repository
+            gh release upload $tag $installer --clobber --repo $repository
           }
           else {
-            Write-Host "Creando Release $tag con instalador y portable..."
-            gh release create $tag @assets --verify-tag --title "NEAVE TV $tag" --notes "Aplicación de escritorio NEAVE TV para Windows x64. Incluye instalador NSIS y versión portable." --repo $repository
+            gh release create $tag $installer --verify-tag --title "Redink TV - Redink Rewind 2026 $tag" --notes "Redink TV - Redink Rewind 2026 para Windows x64. Paquete instalable NSIS." --repo $repository
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Falló la publicación del instalador en GitHub Releases." }
+
+          # Retirar el portable de la versión anterior para dejar de ofrecerlo como descarga.
+          $legacyTag = "v1.0.0"
+          $legacyAssets = @(gh release view $legacyTag --repo $repository --json assets --jq '.assets[].name' 2>$null)
+          if ($legacyAssets -contains "NEAVE-TV-1.0.0-portable-x64.exe") {
+            gh release delete-asset $legacyTag "NEAVE-TV-1.0.0-portable-x64.exe" --yes --repo $repository
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo retirar el portable antiguo de $legacyTag." }
           }
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "Falló la publicación de los ejecutables en GitHub Releases."
-          }
-
-          Write-Host "Publicación completada: instalador y portable."
+          Write-Host "Publicación completada: instalador único."

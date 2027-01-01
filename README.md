@@ -93,10 +93,12 @@ En Codespaces, `prepare-videos.py` detecta los AVI y, si FFmpeg no está instala
 
 ## Aplicación de escritorio para Windows
 
+Nombre de la aplicación: **Redink TV - Redink Rewind 2026**. El icono de Windows utiliza la imagen de marca incluida como `redink-icon.ico`.
+
 El proyecto también puede empaquetarse como aplicación de escritorio Electron:
 
 - \`npm start\`: restaura/prepara la biblioteca y abre la aplicación de escritorio durante el desarrollo.
-- \`npm run dist:win\`: restaura/prepara la biblioteca y genera instalador NSIS y ejecutable portable x64.
+- \`npm run dist:win\`: restaura/prepara la biblioteca y genera únicamente el instalador NSIS x64.
 - La ventana carga la misma interfaz HTML y sirve los videos locales con soporte de rangos HTTP, para que la barra de progreso pueda saltar dentro de archivos grandes.
 - Los videos se incluyen como recursos externos a ASAR, junto a la aplicación.
 
