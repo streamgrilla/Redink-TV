@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, ipcMain } = require('electron');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,6 +21,190 @@ const MIME = {
 };
 
 app.setName('Redink TV - Redink Rewind 2026');
+
+const APP_TITLE = 'Redink TV - Redink Rewind 2026';
+const DISCORD_CONFIG_NAME = 'discord-rpc.json';
+const DISCORD_CLIENT_ID_PATTERN = /^\\d{17,20}$/;
+let DiscordRPC;
+try {
+  DiscordRPC = require('discord-rpc');
+} catch (error) {
+  console.warn('[Discord RPC] No se pudo cargar discord-rpc:', error.message);
+}
+
+let discordClient = null;
+let discordReady = false;
+let discordConnecting = false;
+let discordRetryTimer = null;
+let discordLastPresence = null;
+let appIsQuitting = false;
+
+function getDiscordConfigPath() {
+  return path.join(app.getPath('userData'), DISCORD_CONFIG_NAME);
+}
+
+function ensureDiscordConfig() {
+  const configPath = getDiscordConfigPath();
+  try {
+    fs.mkdirSync(path.dirname(configPath), { recursive: true });
+    if (!fs.existsSync(configPath)) {
+      fs.writeFileSync(configPath, JSON.stringify({
+        clientId: '',
+        note: 'Pegá aquí el Application ID de tu aplicación creada en Discord Developer Portal.'
+      }, null, 2) + '\\n', 'utf8');
+    }
+  } catch (error) {
+    console.warn('[Discord RPC] No se pudo preparar la configuración:', error.message);
+  }
+  return configPath;
+}
+
+function getDiscordClientId() {
+  const fromEnvironment = process.env.REDINK_DISCORD_CLIENT_ID;
+  if (fromEnvironment && DISCORD_CLIENT_ID_PATTERN.test(fromEnvironment.trim())) {
+    return fromEnvironment.trim();
+  }
+
+  try {
+    const config = JSON.parse(fs.readFileSync(getDiscordConfigPath(), 'utf8'));
+    const clientId = String(config.clientId || '').trim();
+    return DISCORD_CLIENT_ID_PATTERN.test(clientId) ? clientId : '';
+  } catch {
+    return '';
+  }
+}
+
+function formatPresenceTime(value) {
+  if (!Number.isFinite(value) || value < 0) return '0:00';
+  const total = Math.floor(value);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+    : `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function scheduleDiscordReconnect() {
+  if (appIsQuitting || discordRetryTimer) return;
+  discordRetryTimer = setTimeout(() => {
+    discordRetryTimer = null;
+    connectDiscordRpc();
+  }, 30000);
+  discordRetryTimer.unref?.();
+}
+
+function connectDiscordRpc() {
+  if (appIsQuitting || !DiscordRPC || discordConnecting || discordReady) return;
+  const clientId = getDiscordClientId();
+  if (!clientId) return;
+
+  discordConnecting = true;
+  const client = new DiscordRPC.Client({ transport: 'ipc' });
+  discordClient = client;
+
+  client.on('ready', () => {
+    if (discordClient !== client || appIsQuitting) return;
+    discordReady = true;
+    discordConnecting = false;
+    console.info('[Discord RPC] Conectado.');
+    if (discordLastPresence) applyDiscordPresence(discordLastPresence);
+  });
+
+  client.on('disconnected', () => {
+    if (discordClient !== client) return;
+    console.info('[Discord RPC] Discord se desconectó; se intentará reconectar.');
+    discordClient = null;
+    discordReady = false;
+    discordConnecting = false;
+    scheduleDiscordReconnect();
+  });
+
+  client.on('error', error => {
+    console.warn('[Discord RPC] Error:', error.message || error);
+  });
+
+  client.login({ clientId }).then(() => {
+    if (discordClient === client && !discordReady) {
+      discordReady = true;
+      discordConnecting = false;
+      if (discordLastPresence) applyDiscordPresence(discordLastPresence);
+    }
+  }).catch(error => {
+    console.info('[Discord RPC] Discord no está disponible; se reintentará:', error.message);
+    if (discordClient === client) discordClient = null;
+    discordReady = false;
+    discordConnecting = false;
+    try { client.destroy(); } catch {}
+    scheduleDiscordReconnect();
+  });
+}
+
+async function applyDiscordPresence(presence) {
+  if (!discordClient || !discordReady || appIsQuitting) return;
+  const videoTitle = String(presence.videoTitle || 'Video').trim().slice(0, 110) || 'Video';
+  const currentTime = Number.isFinite(presence.currentTime) ? Math.max(0, presence.currentTime) : 0;
+  const duration = Number.isFinite(presence.duration) && presence.duration > 0
+    ? presence.duration : 0;
+  const paused = Boolean(presence.paused);
+
+  const durationText = duration ? formatPresenceTime(duration) : 'Duración desconocida';
+  const currentText = formatPresenceTime(currentTime);
+  let state = paused
+    ? `Pausado · ${currentText} / ${durationText}`
+    : `Duración: ${durationText}`;
+
+  const suffix = ` · ${state}`;
+  const availableTitleLength = Math.max(1, 128 - suffix.length - 8);
+  const safeTitle = videoTitle.length > availableTitleLength
+    ? videoTitle.slice(0, availableTitleLength - 1) + '…'
+    : videoTitle;
+  state = `Video: ${safeTitle}${suffix}`.slice(0, 128);
+
+  const activity = {
+    details: APP_TITLE,
+    state,
+    instance: false
+  };
+
+  // Discord renders this as the elapsed playback clock. Rebuild it after seeks
+  // and when playback resumes so it follows the actual video position.
+  if (!paused && duration > 0 && currentTime < duration) {
+    const now = Date.now();
+    activity.startTimestamp = new Date(now - currentTime * 1000);
+    activity.endTimestamp = new Date(now + (duration - currentTime) * 1000);
+  }
+
+  try {
+    await discordClient.setActivity(activity);
+  } catch (error) {
+    console.warn('[Discord RPC] No se pudo actualizar la presencia:', error.message || error);
+  }
+}
+
+function updateDiscordPresence(payload) {
+  if (!payload || typeof payload !== 'object') return;
+  const videoTitle = String(payload.videoTitle || '').trim().slice(0, 240);
+  if (!videoTitle) {
+    discordLastPresence = null;
+    if (discordReady && discordClient) {
+      discordClient.clearActivity().catch(error => {
+        console.warn('[Discord RPC] No se pudo limpiar la presencia:', error.message || error);
+      });
+    }
+    return;
+  }
+
+  discordLastPresence = {
+    videoTitle,
+    currentTime: Number(payload.currentTime),
+    duration: Number(payload.duration),
+    paused: Boolean(payload.paused)
+  };
+
+  if (!discordClient && !discordConnecting) connectDiscordRpc();
+  if (discordReady) applyDiscordPresence(discordLastPresence);
+}
 
 let localServer;
 let mainWindow;
@@ -168,7 +352,8 @@ async function openApp() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: true
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs')
     }
   });
 
@@ -182,7 +367,26 @@ async function openApp() {
   await mainWindow.loadURL(appUrl);
 }
 
-app.whenReady().then(openApp).catch(error => {
+ipcMain.on('redink:discord-presence', (event, payload) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  updateDiscordPresence(payload);
+});
+
+ipcMain.on('redink:discord-clear', event => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  updateDiscordPresence(null);
+});
+
+app.whenReady().then(() => {
+  const configPath = ensureDiscordConfig();
+  const clientId = getDiscordClientId();
+  if (clientId) {
+    connectDiscordRpc();
+  } else {
+    console.info('[Discord RPC] Configurá el Application ID en:', configPath);
+  }
+  return openApp();
+}).catch(error => {
   console.error('No se pudo iniciar NEAVE TV:', error);
   app.quit();
 });
@@ -192,7 +396,23 @@ app.on('activate', () => {
 });
 
 app.on('before-quit', () => {
+  appIsQuitting = true;
+  if (discordRetryTimer) {
+    clearTimeout(discordRetryTimer);
+    discordRetryTimer = null;
+  }
   if (localServer) localServer.close();
+
+  const client = discordClient;
+  discordClient = null;
+  discordReady = false;
+  if (client) {
+    Promise.resolve(client.clearActivity())
+      .catch(() => {})
+      .finally(() => {
+        try { client.destroy(); } catch {}
+      });
+  }
 });
 
 app.on('window-all-closed', () => {

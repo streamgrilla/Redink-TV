@@ -1,6 +1,6 @@
 {
   "name": "redink-tv",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Redink TV - Redink Rewind 2026 desktop video channel player",
   "main": "main.cjs",
   "author": "Neave TV",
@@ -29,7 +29,8 @@
       "CREDITOS.md",
       "youtube-links.txt",
       "!videos.zip",
-      "redink-icon.ico"
+      "redink-icon.ico",
+      "preload.cjs"
     ],
     "extraResources": [
       {
@@ -69,5 +70,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Redink TV - Redink Rewind 2026"
     }
+  },
+  "dependencies": {
+    "discord-rpc": "4.0.1"
   }
 }

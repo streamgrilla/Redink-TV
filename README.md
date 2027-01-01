@@ -2,6 +2,26 @@
 
 Recreación de la experiencia clásica: el video ocupa toda la ventana, se reproduce desde archivos locales y un clic sobre la pantalla cambia a otro canal aleatorio.
 
+## Discord Rich Presence
+
+La versión de escritorio puede mostrar Rich Presence en Discord mientras se reproduce un video:
+- **Actividad/título:** Redink TV - Redink Rewind 2026.
+- **Video:** nombre del archivo actual.
+- **Tiempo de reproducción:** reloj de tiempo transcurrido mientras reproduce.
+- **Duración:** duración total del video; al pausar se muestra el tiempo actual y el total.
+
+Discord debe estar abierto en la misma computadora. No se necesita un bot ni un token: sólo el **Application ID** de una aplicación creada en Discord Developer Portal.
+
+En el primer inicio, Redink TV crea `discord-rpc.json` en la carpeta de datos de usuario de la aplicación. Abrí ese archivo y completá:
+```json
+{
+  "clientId": "TU_DISCORD_APPLICATION_ID"
+}
+```
+Cerrá y volvé a abrir Redink TV. También se puede proporcionar mediante la variable de entorno `REDINK_DISCORD_CLIENT_ID`. El identificador es público; nunca coloques un bot token en este archivo.
+
+Si el ID no está configurado o Discord está cerrado, el reproductor sigue funcionando normalmente y la integración vuelve a intentar conectarse automáticamente.
+
 ## Restaurar automáticamente la biblioteca desde GitHub Releases
 
 La biblioteca de videos está publicada en la Release \`neave-videos-2027-01\` como 196 volúmenes RAR (\`datafiles.part001.rar\` a \`datafiles.part196.rar\`). El tamaño total publicado es de aproximadamente 4,92 GB.

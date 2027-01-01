@@ -8,11 +8,13 @@ on:
     paths:
       - 'index.html'
       - 'main.cjs'
+      - 'preload.cjs'
       - 'package.json'
       - 'redink-icon.ico'
       - 'redink-icon-source.png.b64'
       - 'prepare-icon.py'
       - 'README.md'
+      - 'DISCORD_RPC.md'
       - 'prepare-videos.py'
       - 'restore-release-videos.py'
       - 'import-videos.py'

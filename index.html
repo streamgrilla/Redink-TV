@@ -284,6 +284,21 @@
       statusTimer = window.setTimeout(() => status.classList.remove('show'), 3000);
     }
 
+    function syncDiscordPresence() {
+      if (!window.redinkDiscord) return;
+      const item = channels[current];
+      if (!item) {
+        window.redinkDiscord.clear();
+        return;
+      }
+      window.redinkDiscord.update({
+        videoTitle: item.title,
+        currentTime: Number(video.currentTime) || 0,
+        duration: Number(video.duration) || 0,
+        paused: video.paused
+      });
+    }
+
     function randomIndex(except = current) {
       if (channels.length < 2) return 0;
       let candidate = Math.floor(Math.random() * channels.length);
@@ -406,6 +421,7 @@
     function updatePlayButton() {
       playPause.textContent = video.paused ? '▶ PLAY' : '❚❚ PAUSA';
       playPause.setAttribute('aria-label', video.paused ? 'Reproducir' : 'Pausar');
+      syncDiscordPresence();
     }
 
     function updateVolumeUI() {
@@ -563,9 +579,16 @@
     video.addEventListener('seeked', () => {
       if (seekCommitted) clearPendingSeek();
       else updateTimeline();
+      syncDiscordPresence();
     });
-    video.addEventListener('durationchange', updateTimeline);
-    video.addEventListener('loadedmetadata', updateTimeline);
+    video.addEventListener('durationchange', () => {
+      updateTimeline();
+      syncDiscordPresence();
+    });
+    video.addEventListener('loadedmetadata', () => {
+      updateTimeline();
+      syncDiscordPresence();
+    });
     video.addEventListener('play', updatePlayButton);
     video.addEventListener('pause', updatePlayButton);
     video.addEventListener('volumechange', updateVolumeUI);
@@ -607,6 +630,7 @@
       } catch (error) {
         showStatus(nativeMedia ? 'No se pudo leer la biblioteca del teléfono.' : 'No se encontró videos.json. Ejecutá ./start.sh para detectar los archivos locales.');
         channelName.textContent = 'No se pudo cargar la lista de videos.';
+        if (window.redinkDiscord) window.redinkDiscord.clear();
         return;
       }
 
@@ -626,6 +650,7 @@
         channelSelect.appendChild(empty);
         channelSelect.disabled = true;
         showStatus(nativeMedia ? 'No hay videos incorporados en esta versión de Redink TV.' : 'La carpeta videos/ está vacía. Agregá MP4 o WebM y reiniciá start.sh.');
+        if (window.redinkDiscord) window.redinkDiscord.clear();
         return;
       }
       channelSelect.disabled = false;
