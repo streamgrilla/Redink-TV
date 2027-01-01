@@ -53,10 +53,10 @@ function createStaticServer() {
     if (pathname === '/') pathname = '/index.html';
 
     let base = appRoot;
-    let relative = pathname.replace(/^\\/+/, '');
+    let relative = pathname.startsWith('/') ? pathname.slice(1) : pathname;
     if (pathname === '/videos' || pathname.startsWith('/videos/')) {
       base = videoRoot;
-      relative = pathname.replace(/^\\/videos\\/?/, '');
+      relative = pathname === '/videos' ? '' : pathname.slice('/videos/'.length);
     }
 
     const filePath = path.resolve(base, relative);
@@ -80,7 +80,7 @@ function createStaticServer() {
 
       const range = request.headers.range;
       if (range) {
-        const match = /^bytes=(\\d*)-(\\d*)$/.exec(range.trim());
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
         if (!match || size === 0) {
           response.writeHead(416, {
             'Content-Range': `bytes */${size}`,
