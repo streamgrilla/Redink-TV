@@ -1,0 +1,75 @@
+name: Build Redink TV Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'redink-icon-source.png.b64'
+      - 'android/**'
+      - '.github/workflows/build-android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: python -m pip install --disable-pip-version-check Pillow
+
+      - name: Generate Android launcher icons
+        run: python android/prepare-android-icons.py
+
+      - name: Sync the canonical Redink TV interface
+        run: python android/sync-web-assets.py
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build installable Android APK
+        run: gradle --no-daemon --stacktrace assembleDebug
+        working-directory: android
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Redink-TV-Redink-Rewind-2026-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK in GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repository="$GITHUB_REPOSITORY"
+          tag="android-v1.0.0"
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          release_title="Redink TV - Redink Rewind 2026 for Android"
+          if ! gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$repository" --title "$release_title" --notes "APK instalable de Redink TV - Redink Rewind 2026. La aplicación funciona únicamente en orientación apaisada. Los videos se importan desde el almacenamiento del teléfono."
+          fi
+          gh release upload "$tag" "$apk#Redink-TV-Redink-Rewind-2026-Android-1.0.0.apk" --clobber --repo "$repository"
