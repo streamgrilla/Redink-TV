@@ -10,6 +10,7 @@ on:
       - 'main.cjs'
       - 'package.json'
       - 'redink-icon.ico'
+      - 'redink-icon-source.png.b64'
       - 'prepare-icon.py'
       - 'README.md'
       - 'prepare-videos.py'
