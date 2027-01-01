@@ -57,12 +57,12 @@ Los enlaces `youtube.com/watch` y `youtube.com/shorts` son páginas de reproducc
 ### Pantalla principal
 - Un clic en la pantalla cambia a otro canal aleatorio.
 - No hay controles nativos ni interfaz de YouTube.
-- Los videos locales se reproducen desde archivos de `videos/`.
+- Los videos locales se reproducen desde archivos de `videos/`. El reproductor conserva el formato vertical u horizontal original (`object-fit: contain`): no recorta ni estira la imagen.
 
 ### Control remoto
 
 La pestaña **REMOTE** abre un panel estilo reproductor de video con:
-- Barra de progreso para buscar cualquier posición.
+- Barra de progreso compatible con mouse, pantalla táctil y teclado. El servidor HTTP admite rangos de bytes y el reproductor espera a que termine cada búsqueda (`seeked`) antes de sincronizar la barra.
 - Tiempo transcurrido y duración.
 - Reproducir y pausar.
 - Volver al inicio.
