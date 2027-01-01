@@ -91,7 +91,7 @@ Por defecto, cuando un video termina, Neave TV selecciona y reproduce automátic
 
 Podés incluir archivos `.avi` dentro de `videos.zip` o copiarlos directamente a `videos/`. El importador ZIP reconoce AVI. Como Chromium/Electron no garantiza la reproducción directa del contenedor AVI, el proyecto los convierte a MP4 H.264/AAC con FFmpeg antes de generar la lista de canales. La conversión mantiene la orientación vertical u horizontal y no recorta la imagen; los AVI originales se conservan.
 
-En Codespaces instalá FFmpeg si no está disponible. En la compilación de Windows, GitHub Actions lo instala antes de preparar los videos. Los MP4 resultantes son los que se reproducen y se incluyen en la aplicación.
+En Codespaces, si vas a reproducir o preparar archivos AVI, instalá FFmpeg una vez con `sudo apt-get update && sudo apt-get install -y ffmpeg`. En la compilación de Windows, GitHub Actions lo instala antes de preparar los videos. Los MP4 resultantes son los que se reproducen y se incluyen en la aplicación.
 
 ## Aplicación de escritorio para Windows
 
