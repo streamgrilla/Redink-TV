@@ -85,3 +85,27 @@ Por defecto, cuando un video termina, Neave TV selecciona y reproduce automátic
 4. Abrí **PORTS / PUERTOS**, puerto `8000`, y pulsá **Open in Browser**.
 
 `start.sh` inicia `server.py`, no el servidor simple `python -m http.server`. El servidor propio responde a solicitudes de video con `206 Partial Content`, `Content-Range` y `Accept-Ranges: bytes`. Esto permite que el navegador solicite solamente los fragmentos necesarios cuando adelantás o retrocedés en un MP4/WebM grande.
+
+
+## Videos AVI
+
+Podés incluir archivos `.avi` dentro de `videos.zip` o copiarlos directamente a `videos/`. El importador ZIP reconoce AVI. Como Chromium/Electron no garantiza la reproducción directa del contenedor AVI, el proyecto los convierte a MP4 H.264/AAC con FFmpeg antes de generar la lista de canales. La conversión mantiene la orientación vertical u horizontal y no recorta la imagen; los AVI originales se conservan.
+
+En Codespaces instalá FFmpeg si no está disponible. En la compilación de Windows, GitHub Actions lo instala antes de preparar los videos. Los MP4 resultantes son los que se reproducen y se incluyen en la aplicación.
+
+## Aplicación de escritorio para Windows
+
+El proyecto también puede empaquetarse como aplicación de escritorio Electron:
+
+- `npm start`: abre la aplicación de escritorio durante el desarrollo.
+- `npm run dist:win`: genera instalador NSIS y ejecutable portable x64.
+- La ventana carga la misma interfaz HTML y sirve los videos locales con soporte de rangos HTTP, para que la barra de progreso pueda saltar dentro de archivos grandes.
+- Los videos se incluyen como recursos externos a ASAR, junto a la aplicación.
+
+Para compilar desde GitHub Codespaces:
+1. Incorporá los videos a `videos/` y guardalos en GitHub con `git add videos/ && git commit -m "Add local videos" && git push origin main`.
+2. En Codespaces ejecutá `npm install`.
+3. Para probar la versión Linux dentro del Codespace: `npm start` (requiere entorno gráfico compatible; el Codespace web no siempre puede mostrar ventanas Electron).
+4. Para obtener los ejecutables Windows, abrí la pestaña **Actions**, elegí **Build NEAVE TV for Windows**, pulsá **Run workflow** y descargá el artefacto `NEAVE-TV-Windows` al finalizar.
+
+El workflow compila en una máquina Windows de GitHub Actions. No hace falta intentar generar un `.exe` desde el Linux del Codespace.
