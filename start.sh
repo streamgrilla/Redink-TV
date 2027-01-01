@@ -2,9 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Si el usuario subió videos.zip a la raíz de Codespaces, importar sus MP4/WebM
-# a videos/ conservando sus nombres originales.
+# Importación manual opcional: si hay videos.zip en la raíz, copia sus videos a videos/.
 python3 ./import-videos.py
+
+# Restaura automáticamente la biblioteca multipartes publicada en GitHub Releases.
+# Descarga/verifica los volúmenes RAR una sola vez y los extrae en videos/.
+python3 ./restore-release-videos.py
 
 # Actualiza los títulos públicos de los nueve enlaces de YouTube (no descarga los videos).
 # La consulta es opcional: si no hay conexión o algún video no permite metadatos, el inicio continúa.
