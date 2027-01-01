@@ -77,3 +77,11 @@ La lista de videos aparece únicamente cuando abrís el control remoto. La pesta
 ## Cambio automático de canal
 
 Por defecto, cuando un video termina, Neave TV selecciona y reproduce automáticamente otro canal. Si solo hay un video local, vuelve a reproducirlo para evitar que la pantalla quede detenida. La opción **LOOP** del control remoto permite repetir el mismo video; está desactivada por defecto.
+## Ejecutar en GitHub Codespaces
+
+1. Detené cualquier servidor anterior con `Ctrl+C`.
+2. Actualizá los cambios: `git pull --ff-only origin main`.
+3. Ejecutá `chmod +x start.sh && ./start.sh`.
+4. Abrí **PORTS / PUERTOS**, puerto `8000`, y pulsá **Open in Browser**.
+
+`start.sh` inicia `server.py`, no el servidor simple `python -m http.server`. El servidor propio responde a solicitudes de video con `206 Partial Content`, `Content-Range` y `Accept-Ranges: bytes`. Esto permite que el navegador solicite solamente los fragmentos necesarios cuando adelantás o retrocedés en un MP4/WebM grande.
