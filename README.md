@@ -49,7 +49,7 @@ Los enlaces de YouTube son direcciones de reproducción, no URLs directas a arch
 ### Control remoto
 
 La pestaña **REMOTE** abre un panel estilo reproductor de video con:
-- Barra de progreso para buscar cualquier posición.
+- Barra de progreso para buscar cualquier posición. La búsqueda se confirma una sola vez al soltar el control y la interfaz espera a que el navegador termine el salto (`seeked`), evitando que la barra se restaure a la posición anterior o a cero.
 - Tiempo transcurrido y duración.
 - Reproducir y pausar.
 - Volver al inicio.
@@ -80,3 +80,8 @@ Para agregar tus archivos mientras Codespaces está abierto: arrastralos a `vide
 ## Créditos
 
 Los créditos y licencias de los videos de muestra están en `CREDITOS.md` y dentro del control remoto. Para videos propios, los detalles de atribución pueden añadirse en `generate-playlist.py` si corresponde.
+
+
+## Cambio automático de canal
+
+Por defecto, cuando un video termina, Neave TV selecciona y reproduce automáticamente otro canal. Si solo hay un video local, vuelve a reproducirlo para evitar que la pantalla quede detenida. La opción **LOOP** del control remoto permite repetir el mismo video; está desactivada por defecto.

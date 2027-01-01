@@ -120,7 +120,7 @@
 </head>
 <body>
   <main id="tv" aria-label="Neave TV. Hacé clic en el video para cambiar de canal.">
-    <video id="broadcast" autoplay muted loop playsinline preload="auto"></video>
+    <video id="broadcast" autoplay muted playsinline preload="auto"></video>
     <div id="static" aria-hidden="true"></div>
   </main>
 
@@ -167,7 +167,7 @@
     <div class="transport">
       <button class="remote-button" id="playPause" type="button" title="Reproducir o pausar">❚❚ PAUSA</button>
       <button class="remote-button" id="restart" type="button" title="Volver al comienzo">↺ INICIO</button>
-      <button class="remote-button active" id="loopToggle" type="button" aria-pressed="true" title="Activar o desactivar repetición">↻ LOOP</button>
+      <button class="remote-button" id="loopToggle" type="button" aria-pressed="false" title="Activar o desactivar repetición">↻ SIN LOOP</button>
       <select id="speed" aria-label="Velocidad de reproducción" title="Velocidad">
         <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option>
         <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
@@ -218,7 +218,12 @@
     let current = -1;
     let hasInteracted = false;
     let seeking = false;
+    let pendingSeekTime = null;
     let statusTimer = null;
+
+    // Por defecto, cada canal avanza automáticamente al siguiente al terminar.
+    // La repetición queda como una opción explícita del control remoto.
+    video.loop = false;
 
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, char => ({
@@ -278,10 +283,48 @@
 
     function updateTimeline() {
       const total = video.duration;
-      currentTime.textContent = formatTime(video.currentTime);
       duration.textContent = formatTime(total);
-      if (!seeking && Number.isFinite(total) && total > 0) {
+
+      // Mientras se arrastra o se completa una búsqueda, no sobrescribir
+      // el valor elegido con el currentTime anterior del reproductor.
+      if (seeking) {
+        if (Number.isFinite(pendingSeekTime)) {
+          currentTime.textContent = formatTime(pendingSeekTime);
+        }
+        return;
+      }
+
+      currentTime.textContent = formatTime(video.currentTime);
+      if (Number.isFinite(total) && total > 0) {
         progress.value = String(Math.round((video.currentTime / total) * 1000));
+      }
+    }
+
+    function clearPendingSeek() {
+      seeking = false;
+      pendingSeekTime = null;
+      updateTimeline();
+    }
+
+    function commitSeek() {
+      const total = video.duration;
+      const target = pendingSeekTime;
+
+      if (!Number.isFinite(target) || !Number.isFinite(total) || total <= 0) {
+        clearPendingSeek();
+        return;
+      }
+
+      try {
+        // currentTime se asigna una sola vez al terminar el gesto del usuario.
+        // La barra conserva el objetivo hasta recibir el evento 'seeked'.
+        video.currentTime = Math.min(Math.max(target, 0), total);
+        if (!video.seeking && Math.abs(video.currentTime - target) < 0.05) {
+          clearPendingSeek();
+        }
+      } catch (error) {
+        clearPendingSeek();
+        showStatus('No se pudo cambiar la posición de este video.');
       }
     }
 
@@ -394,24 +437,27 @@
       loopToggle.textContent = video.loop ? '↻ LOOP' : '↻ SIN LOOP';
     });
 
-    progress.addEventListener('pointerdown', () => { seeking = true; });
+    progress.addEventListener('pointerdown', () => {
+      seeking = true;
+      pendingSeekTime = null;
+    });
+
     progress.addEventListener('input', () => {
       if (Number.isFinite(video.duration) && video.duration > 0) {
-        const target = (Number(progress.value) / 1000) * video.duration;
-        currentTime.textContent = formatTime(target);
+        pendingSeekTime = (Number(progress.value) / 1000) * video.duration;
+        seeking = true;
+        currentTime.textContent = formatTime(pendingSeekTime);
       }
     });
-    function finishSeek() {
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        video.currentTime = (Number(progress.value) / 1000) * video.duration;
-      }
-      seeking = false;
-      updateTimeline();
-    }
-    progress.addEventListener('change', finishSeek);
-    progress.addEventListener('pointerup', finishSeek);
-    progress.addEventListener('pointercancel', () => { seeking = false; updateTimeline(); });
 
+    // El evento change es la única confirmación. No usar pointerup para
+    // confirmar de nuevo: algunos navegadores disparan ambos eventos.
+    progress.addEventListener('change', commitSeek);
+    progress.addEventListener('pointerup', () => {
+      // Un toque sin mover el control no genera change/input.
+      if (pendingSeekTime === null) clearPendingSeek();
+    });
+    progress.addEventListener('pointercancel', clearPendingSeek);
     muteToggle.addEventListener('click', () => {
       hasInteracted = true;
       video.muted = !video.muted;
@@ -433,12 +479,27 @@
     });
 
     video.addEventListener('timeupdate', updateTimeline);
+    video.addEventListener('seeked', () => {
+      if (pendingSeekTime !== null) clearPendingSeek();
+      else updateTimeline();
+    });
     video.addEventListener('durationchange', updateTimeline);
     video.addEventListener('loadedmetadata', updateTimeline);
     video.addEventListener('play', updatePlayButton);
     video.addEventListener('pause', updatePlayButton);
     video.addEventListener('volumechange', updateVolumeUI);
-    video.addEventListener('ended', updatePlayButton);
+    video.addEventListener('ended', () => {
+      updatePlayButton();
+      // Con LOOP activado el propio elemento repite el video y no debería
+      // emitir 'ended'. Esta comprobación también protege navegadores distintos.
+      if (video.loop || !channels.length) return;
+
+      // Al terminar, cambiar automáticamente a otro canal sin exigir un clic.
+      // Si solo hay un archivo disponible, volver a reproducirlo para evitar
+      // que la pantalla quede detenida sin alternativa.
+      const next = channels.length > 1 ? randomIndex(current) : current;
+      tune(next, hasInteracted);
+    });
     video.addEventListener('error', () => {
       const item = channels[current];
       if (item) showStatus(`No se pudo cargar ${item.title}. Revisá que el archivo exista y sea compatible.`);

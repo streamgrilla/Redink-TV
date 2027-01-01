@@ -14,17 +14,24 @@ OUTPUT = ROOT / "youtube-links.txt"
 
 # Keep the user's original order and original watch/Shorts URLs.
 VIDEOS = [
-    {"id": "Miq7n6VpOPk", "url": "https://www.youtube.com/watch?v=Miq7n6VpOPk&sttick=0"},
-    {"id": "qDl5DeTKLjI", "url": "https://www.youtube.com/shorts/qDl5DeTKLjI"},
-    {"id": "qSvC_mB7zoU", "url": "https://www.youtube.com/watch?v=qSvC_mB7zoU"},
+    {"id": "Miq7n6VpOPk", "url": "https://www.youtube.com/watch?v=Miq7n6VpOPk&sttick=0",
+     "known_title": "Rick And Morty Interdimensional Tiktok | Sora 2"},
+    {"id": "qDl5DeTKLjI", "url": "https://www.youtube.com/shorts/qDl5DeTKLjI",
+     "known_title": "Súper Carlos 64 #shorts #humor"},
+    {"id": "qSvC_mB7zoU", "url": "https://www.youtube.com/watch?v=qSvC_mB7zoU",
+     "known_title": "Lego Batman La Pelicula: No No No No"},
     {"id": "dNJdJIwCF_Y", "url": "https://www.youtube.com/watch?v=dNJdJIwCF_Y",
      "known_title": "Fresh Guacamole by PES | Oscar Nominated Short"},
-    {"id": "d0mWPwsa2ec", "url": "https://www.youtube.com/watch?v=d0mWPwsa2ec"},
-    {"id": "vThOpUjwswg", "url": "https://www.youtube.com/watch?v=vThOpUjwswg"},
+    {"id": "d0mWPwsa2ec", "url": "https://www.youtube.com/watch?v=d0mWPwsa2ec",
+     "known_title": "SpiderPapu es MALVADO [ Fandub Español ]"},
+    {"id": "vThOpUjwswg", "url": "https://www.youtube.com/watch?v=vThOpUjwswg",
+     "known_title": "NEGAS - Plantas vs Zombies"},
     {"id": "oyioFm719zg", "url": "https://www.youtube.com/watch?v=oyioFm719zg",
      "known_title": "LA DESESPERACION DE FOXY !! - Video Reaccion | Fernanfloo"},
-    {"id": "z6xSt6m9QZU", "url": "https://www.youtube.com/shorts/z6xSt6m9QZU"},
-    {"id": "vGeDHGly7Go", "url": "https://www.youtube.com/watch?v=vGeDHGly7Go"},
+    {"id": "z6xSt6m9QZU", "url": "https://www.youtube.com/shorts/z6xSt6m9QZU",
+     "known_title": "el papá rata de tu amigo"},
+    {"id": "vGeDHGly7Go", "url": "https://www.youtube.com/watch?v=vGeDHGly7Go",
+     "known_title": "CHAVALES ESTOY BUSCANDO A HOMER #homersimpson #españa #comedyshorts"},
 ]
 
 
