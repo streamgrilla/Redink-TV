@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Build videos.json from supported video files in ./videos."""
+"""Build videos.json from supported video files in ./videos, including subfolders."""
 from __future__ import annotations
+
 import json
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
@@ -40,28 +42,65 @@ ATTRIBUTION = {
 }
 
 
+def safe_print(message: str) -> None:
+    """Avoid Windows console encoding errors when filenames contain Unicode."""
+    try:
+        print(message, flush=True)
+    except UnicodeEncodeError:
+        encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+        safe = message.encode(encoding, errors="replace").decode(encoding, errors="replace")
+        print(safe, flush=True)
+
 
 def main() -> None:
     VIDEO_DIR.mkdir(parents=True, exist_ok=True)
     items = []
-    for path in sorted(VIDEO_DIR.iterdir(), key=lambda p: p.name.casefold()):
-        if not path.is_file() or path.suffix.lower() not in SUPPORTED or path.name.startswith("."):
-            continue
-        # URL-encode spaces and non-ASCII characters while preserving the folder separator.
+
+    # Recursively include supported playable formats, not just the root of videos/.
+    video_files = sorted(
+        (
+            path for path in VIDEO_DIR.rglob("*")
+            if path.is_file()
+            and path.suffix.lower() in SUPPORTED
+            and not path.name.startswith(".")
+        ),
+        key=lambda path: path.relative_to(VIDEO_DIR).as_posix().casefold(),
+    )
+
+    for path in video_files:
+        relative = path.relative_to(VIDEO_DIR).as_posix()
         item = {
-            # Use the exact filename (including extension) as the channel label.
+            # Keep the exact filename as the channel label.
             "title": path.name,
-            "file": "videos/" + quote(path.name, safe=""),
+            # Preserve directory separators, but URL-encode spaces and special characters.
+            "file": "videos/" + quote(relative, safe="/"),
         }
         item.update(ATTRIBUTION.get(path.name, {}))
         items.append(item)
 
-    OUTPUT.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Lista generada: {OUTPUT.name} ({len(items)} video(s) detectado(s)).")
+    OUTPUT.write_text(
+        json.dumps(items, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    safe_print(f"Lista generada: {OUTPUT.name} ({len(items)} video(s) detectado(s)).")
     for item in items:
-        print(f"  - {item['title']}  ←  {Path(item['file']).name}")
+        safe_print(f"  - {item['title']} -> {item['file']}")
+
+    # AVI is intentionally not listed: Chromium does not reliably play AVI containers.
+    remaining_avi = sum(
+        1 for path in VIDEO_DIR.rglob("*")
+        if path.is_file() and path.suffix.lower() == ".avi"
+        and not path.name.startswith(".")
+    )
+    if remaining_avi:
+        safe_print(
+            f"Advertencia: quedan {remaining_avi} AVI sin convertir. "
+            "Ejecutá python3 prepare-videos.py para generar sus MP4."
+        )
+
     if not items:
-        print("  La carpeta videos/ está vacía. Agregá MP4, M4V, WebM, OGV u OGG.")
+        safe_print("La biblioteca no contiene videos reproducibles. Revisá videos/ y la conversión AVI.")
 
 
 if __name__ == "__main__":
