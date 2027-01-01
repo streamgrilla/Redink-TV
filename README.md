@@ -4,23 +4,11 @@ Recreación de la experiencia clásica: el video ocupa toda la ventana, se repro
 
 ## Discord Rich Presence
 
-La versión de escritorio puede mostrar Rich Presence en Discord mientras se reproduce un video:
-- **Actividad/título:** Redink TV - Redink Rewind 2026.
-- **Video:** nombre del archivo actual.
-- **Tiempo de reproducción:** reloj de tiempo transcurrido mientras reproduce.
-- **Duración:** duración total del video; al pausar se muestra el tiempo actual y el total.
+Discord Rich Presence ya está configurado en Redink TV; no necesitás editar archivos ni crear un bot. Sólo mantené Discord Desktop abierto en la misma computadora.
 
-Discord debe estar abierto en la misma computadora. No se necesita un bot ni un token: sólo el **Application ID** de una aplicación creada en Discord Developer Portal.
+Se muestra el título **Redink TV - Redink Rewind 2026**, el nombre del video actual, el tiempo transcurrido y la duración total. Al pausar, se informa la posición congelada y la duración. La aplicación vuelve a conectarse si Discord se cierra temporalmente y limpia la actividad al salir.
 
-En el primer inicio, Redink TV crea `discord-rpc.json` en la carpeta de datos de usuario de la aplicación. Abrí ese archivo y completá:
-```json
-{
-  "clientId": "TU_DISCORD_APPLICATION_ID"
-}
-```
-Cerrá y volvé a abrir Redink TV. También se puede proporcionar mediante la variable de entorno `REDINK_DISCORD_CLIENT_ID`. El identificador es público; nunca coloques un bot token en este archivo.
-
-Si el ID no está configurado o Discord está cerrado, el reproductor sigue funcionando normalmente y la integración vuelve a intentar conectarse automáticamente.
+El Application ID incluido en la app puede sobrescribirse opcionalmente mediante `REDINK_DISCORD_CLIENT_ID` o `discord-rpc.json`. Nunca se debe usar un bot token.
 
 ## Restaurar automáticamente la biblioteca desde GitHub Releases
 

@@ -24,6 +24,7 @@ app.setName('Redink TV - Redink Rewind 2026');
 
 const APP_TITLE = 'Redink TV - Redink Rewind 2026';
 const DISCORD_CONFIG_NAME = 'discord-rpc.json';
+const DEFAULT_DISCORD_CLIENT_ID = '1588686221134274763';
 const DISCORD_CLIENT_ID_PATTERN = /^\d{17,20}$/;
 let DiscordRPC;
 try {
@@ -49,8 +50,8 @@ function ensureDiscordConfig() {
     fs.mkdirSync(path.dirname(configPath), { recursive: true });
     if (!fs.existsSync(configPath)) {
       fs.writeFileSync(configPath, JSON.stringify({
-        clientId: '',
-        note: 'Pegá aquí el Application ID de tu aplicación creada en Discord Developer Portal.'
+        clientId: DEFAULT_DISCORD_CLIENT_ID,
+        note: 'Application ID configurado para Redink TV.'
       }, null, 2) + '\n', 'utf8');
     }
   } catch (error) {
@@ -68,9 +69,9 @@ function getDiscordClientId() {
   try {
     const config = JSON.parse(fs.readFileSync(getDiscordConfigPath(), 'utf8'));
     const clientId = String(config.clientId || '').trim();
-    return DISCORD_CLIENT_ID_PATTERN.test(clientId) ? clientId : '';
+    return DISCORD_CLIENT_ID_PATTERN.test(clientId) ? clientId : DEFAULT_DISCORD_CLIENT_ID;
   } catch {
-    return '';
+    return DEFAULT_DISCORD_CLIENT_ID;
   }
 }
 

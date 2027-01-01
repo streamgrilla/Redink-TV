@@ -1,20 +1,15 @@
-# Configurar Discord Rich Presence
+# Discord Rich Presence
 
-Redink TV utiliza el Application ID de una aplicación de Discord para enviar Rich Presence al cliente local de Discord.
+Redink TV uses Discord Rich Presence with the Application ID already configured in the desktop app.
 
-1. Creá una aplicación en Discord Developer Portal.
-2. Copiá su **Application ID** (no es un bot token).
-3. Abrí la primera vez Redink TV: crea `discord-rpc.json` en la carpeta de datos de usuario de Electron y muestra su ruta en el registro de la aplicación.
-4. Editá ese archivo para dejarlo así:
+No manual configuration, bot token, or Discord bot is needed. Keep **Discord Desktop open on the same computer** while Redink TV is running.
 
-```json
-{
-  "clientId": "TU_DISCORD_APPLICATION_ID"
-}
-```
+The activity displays:
+- **Title:** Redink TV - Redink Rewind 2026.
+- **Video:** current video name.
+- **Playing time:** live elapsed-time clock while the video plays.
+- **Duration:** total video duration; when paused, the state also shows the frozen current position and total duration.
 
-5. Cerrá y volvé a abrir Redink TV. Discord Desktop debe estar ejecutándose en el mismo equipo.
+The application reconnects if Discord is temporarily closed and clears the activity when the player closes or has no active video.
 
-Se puede evitar el archivo usando la variable de entorno `REDINK_DISCORD_CLIENT_ID`.
-
-El estado muestra el nombre de la aplicación, el video en curso, el reloj transcurrido y su duración. Al pausar, el estado muestra la posición congelada y la duración. Si Discord no está abierto o no se configuró el ID, la reproducción local no se ve afectada.
+An optional `REDINK_DISCORD_CLIENT_ID` environment variable or `discord-rpc.json` in Electron's user data directory can override the built-in Application ID. Never put a bot token in either location.
