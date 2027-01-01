@@ -53,7 +53,7 @@ def main() -> int:
 
         print(f"\nImportación terminada: {imported} video(s), {ignored} archivo(s) ignorado(s).")
         if imported == 0:
-            print("No se encontraron MP4, M4V, WebM, OGV u OGG dentro de videos.zip.")
+            print("No se encontraron MP4, M4V, WebM, OGV, OGG o AVI dentro de videos.zip.")
             return 1
         return 0
     except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
