@@ -143,37 +143,39 @@ function connectDiscordRpc() {
 
 async function applyDiscordPresence(presence) {
   if (!discordClient || !discordReady || appIsQuitting) return;
+
   const videoTitle = String(presence.videoTitle || 'Video').trim().slice(0, 110) || 'Video';
-  const currentTime = Number.isFinite(presence.currentTime) ? Math.max(0, presence.currentTime) : 0;
   const duration = Number.isFinite(presence.duration) && presence.duration > 0
     ? presence.duration : 0;
+  const rawCurrentTime = Number.isFinite(presence.currentTime)
+    ? Math.max(0, presence.currentTime) : 0;
+  const currentTime = duration > 0 ? Math.min(rawCurrentTime, duration) : rawCurrentTime;
   const paused = Boolean(presence.paused);
-
-  const durationText = duration ? formatPresenceTime(duration) : 'Duración desconocida';
   const currentText = formatPresenceTime(currentTime);
-  let state = paused
-    ? `Pausado · ${currentText} / ${durationText}`
-    : `Duración: ${durationText}`;
+  const durationText = duration > 0 ? formatPresenceTime(duration) : '';
 
-  const suffix = ` · ${state}`;
-  const availableTitleLength = Math.max(1, 128 - suffix.length - 8);
-  const safeTitle = videoTitle.length > availableTitleLength
-    ? videoTitle.slice(0, availableTitleLength - 1) + '…'
-    : videoTitle;
-  state = `Video: ${safeTitle}${suffix}`.slice(0, 128);
-
+  // Discord displays details and state on separate lines. Its native
+  // start/end timestamps then render a live elapsed/total playback clock,
+  // without flooding the RPC connection with one update per second.
   const activity = {
-    details: APP_TITLE,
-    state,
+    details: `Video: ${videoTitle}`.slice(0, 128),
     instance: false
   };
 
-  // Discord renders this as the elapsed playback clock. Rebuild it after seeks
-  // and when playback resumes so it follows the actual video position.
-  if (!paused && duration > 0 && currentTime < duration) {
+  if (duration > 0 && paused) {
+    // While paused, timestamps would keep advancing. Freeze the progress
+    // explicitly in the state line until playback resumes.
+    activity.state = `${currentText} / ${durationText}`.slice(0, 128);
+  } else if (duration > 0 && currentTime < duration) {
     const now = Date.now();
     activity.startTimestamp = new Date(now - currentTime * 1000);
     activity.endTimestamp = new Date(now + (duration - currentTime) * 1000);
+  } else if (duration > 0) {
+    activity.state = `${durationText} / ${durationText}`.slice(0, 128);
+  } else if (paused && currentTime > 0) {
+    // Metadata may not be ready yet. Show only the known position rather
+    // than publishing a misleading "unknown duration" message.
+    activity.state = currentText;
   }
 
   try {
