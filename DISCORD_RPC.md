@@ -4,13 +4,13 @@ Redink TV uses Discord Rich Presence with the Application ID already configured 
 
 No manual configuration, bot token, or Discord bot is needed. Keep **Discord Desktop open on the same computer** while Redink TV is running.
 
-The activity displays the current video on its own line and the playback clock separately:
+The activity keeps the video name and timing on separate lines:
 - **Video:** current video name, shown in the activity details line.
-- **Playing:** Discord's native elapsed/total clock, driven by the video's real playback position and duration. The clock advances automatically while the video plays; no once-per-second RPC polling is needed.
-- **Paused:** the current position and total duration remain frozen in the state line.
+- **Playing:** Discord's native elapsed-time clock counts up from the video's real current playback position. The lower state line shows the total video duration.
+- **Paused:** the state line freezes both values as current position / total duration.
 - **Metadata not ready:** no guessed duration or "Duración desconocida" message is displayed. The total appears as soon as the video metadata becomes available.
 
-The player reads the values directly from the HTML video element (currentTime and duration). Seeking and resuming playback reset the Rich Presence timestamps to the actual video position.
+The player reads the values directly from the HTML video element (currentTime and duration). Seeking and resuming playback reset the elapsed timestamp to the actual video position. Only the start timestamp is used, so Discord counts up rather than showing a remaining-time countdown.
 
 The application reconnects if Discord is temporarily closed and clears the activity when the player closes or has no active video.
 
