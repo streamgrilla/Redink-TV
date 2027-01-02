@@ -126,13 +126,61 @@ jobs:
             throw "La instalación no contiene resources/app.asar."
           }
           Write-Host "Instalación verificada: $installedExe ($([math]::Round($installedBytes / 1MB, 1)) MiB)"
-          Write-Host "NSIS instaló el programa completo, incluido su EXE principal."
+          $sourceHash = (Get-FileHash $runtimeExe -Algorithm SHA256).Hash
+          $installedHash = (Get-FileHash $installedExe -Algorithm SHA256).Hash
+          if ($sourceHash -ne $installedHash) {
+            throw "El EXE instalado no coincide con el ejecutable principal generado."
+          }
+          Write-Host "SHA256 del EXE instalado coincide con el EXE del paquete."
 
-      - name: Save Windows installer as workflow artifact
+          # Build a portable ZIP with the main EXE at its root, next to resources/.
+          $portableName = "Redink-TV-Redink-Rewind-2026-$version-Portable.zip"
+          $portableZip = Join-Path (Resolve-Path 'dist').Path $portableName
+          Push-Location (Resolve-Path 'dist/win-unpacked').Path
+          try {
+            & 7z a -tzip -mx=0 -r $portableZip '*'
+            if ($LASTEXITCODE -ne 0) {
+              throw "No se pudo generar el paquete portable ZIP."
+            }
+          }
+          finally {
+            Pop-Location
+          }
+
+          & 7z t $portableZip
+          if ($LASTEXITCODE -ne 0) {
+            throw "El ZIP portable no superó la verificación de integridad."
+          }
+
+          $portableTestDir = Join-Path $env:RUNNER_TEMP 'RedinkTV-Portable-Verification'
+          if (Test-Path $portableTestDir) {
+            Remove-Item $portableTestDir -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $portableTestDir -Force | Out-Null
+          & 7z x $portableZip "-o$portableTestDir" -y | Out-Host
+          if ($LASTEXITCODE -ne 0) {
+            throw "No se pudo extraer el ZIP portable."
+          }
+
+          $portableExe = Join-Path $portableTestDir 'Redink TV - Redink Rewind 2026.exe'
+          $portableResources = Join-Path $portableTestDir 'resources/app.asar'
+          if (!(Test-Path $portableExe -PathType Leaf) -or !(Test-Path $portableResources -PathType Leaf)) {
+            Get-ChildItem -LiteralPath $portableTestDir -Recurse -Force | Select-Object FullName, Length | Format-Table -AutoSize
+            throw "El ZIP portable no contiene el EXE principal y resources/app.asar en la estructura esperada."
+          }
+          if ((Get-Item $portableExe).Length -lt 1MB) {
+            throw "El EXE principal del ZIP portable está incompleto."
+          }
+          Write-Host "Portable verificado: $portableExe ($([math]::Round((Get-Item $portableExe).Length / 1MB, 1)) MiB)"
+          Write-Host "El ZIP portable contiene el EXE principal en la raíz y los recursos necesarios."
+
+      - name: Save Windows installer and portable package as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Redink-TV-Redink-Rewind-2026-Setup
-          path: dist/Redink-TV-Redink-Rewind-2026-*-Setup-x64.exe
+          name: Redink-TV-Redink-Rewind-2026-Windows-v1.0.4
+          path: |
+            dist/Redink-TV-Redink-Rewind-2026-*-Setup-x64.exe
+            dist/Redink-TV-Redink-Rewind-2026-*-Portable.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -150,6 +198,8 @@ jobs:
 
           $tag = "v$version"
           $installer = (Resolve-Path "dist/Redink-TV-Redink-Rewind-2026-$version-Setup-x64.exe").Path
+          $portableZip = (Resolve-Path "dist/Redink-TV-Redink-Rewind-2026-$version-Portable.zip").Path
+          $notes = "Redink TV - Redink Rewind 2026 para Windows x64. Discord Rich Presence: nombre del video en una línea y reloj transcurrido en una línea separada, con duración total; pausa y búsqueda actualizan el reloj. Incluye instalador NSIS y paquete portable ZIP. El ZIP contiene el EXE principal en la raíz junto a resources; extraer todo el contenido y abrir Redink TV - Redink Rewind 2026.exe."
 
           Write-Host "Verificando tag $tag..."
           gh api "repos/$repository/git/ref/tags/$tag" 2>$null | Out-Null
@@ -160,10 +210,10 @@ jobs:
 
           gh release view $tag --repo $repository 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $installer --clobber --repo $repository
+            gh release upload $tag $installer $portableZip --clobber --repo $repository
           }
           else {
-            gh release create $tag $installer --verify-tag --title "Redink TV - Redink Rewind 2026 $tag" --notes "Redink TV - Redink Rewind 2026 para Windows x64. Discord Rich Presence actualizado: nombre del video en una línea y reloj de reproducción transcurrido/total en una línea separada; el reloj sigue la posición real del video y se congela al pausar. Sin mensaje de duración desconocida. Instalador NSIS probado en instalación limpia y ejecutable principal verificado." --repo $repository
+            gh release create $tag $installer $portableZip --verify-tag --title "Redink TV - Redink Rewind 2026 $tag" --notes $notes --repo $repository
           }
           if ($LASTEXITCODE -ne 0) { throw "Falló la publicación del instalador en GitHub Releases." }
 
