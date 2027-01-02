@@ -2,30 +2,31 @@
 
 La app conserva la interfaz del reproductor, el control remoto rojo y la orientación horizontal automática en ambos sentidos. Requiere Android 8.0 (API 26) o posterior.
 
-## Primera ejecución
+## Biblioteca incluida en el APK
 
-En el primer inicio, la app consulta la Release pública `neave-videos-2027-01`, descarga los 196 volúmenes de la biblioteca (aprox. 4,92 GB), verifica cada archivo con SHA-256 y extrae los videos al almacenamiento privado de Redink TV.
+El APK incluye la misma biblioteca fija de videos que la versión Windows, después de ejecutar la preparación AVI a MP4 H.264. Los videos se guardan en `assets/videos/` y se sirven directamente desde el APK mediante solicitudes HTTP Range locales.
 
-Esta preparación se hace una sola vez. Después, la biblioteca queda disponible sin conexión. Si una descarga se interrumpe, los volúmenes ya verificados se conservan y se reutilizan al reintentar.
+**No se descargan los 4,92 GB de archivos RAR en el primer inicio y no se extrae una segunda copia de la biblioteca en el teléfono.** La reproducción de los videos incluidos funciona sin conexión.
 
-**Espacio:** reservá aproximadamente 10–12 GB libres para la descarga y extracción inicial. El espacio exacto depende del contenido comprimido de la colección. Mantené la aplicación abierta mientras termina la preparación.
-
-La aplicación no incluye selector de archivos ni controles para importar, agregar o eliminar videos. La biblioteca es fija y está fijada en la Release `neave-videos-2027-01`.
+La lista es fija: la app no tiene selector de archivos ni controles para importar, agregar o eliminar videos. Para cambiar la biblioteca hay que incorporar los archivos al proyecto y generar una nueva versión.
 
 ## Reproducción
 
-Los videos se almacenan en el directorio privado de la aplicación y se sirven al reproductor mediante solicitudes HTTP Range locales. La app conserva el encuadre del video y la rotación queda limitada a landscape.
+Los formatos incluidos son MP4, M4V, WebM, OGV y OGG. Los AVI originales no se empaquetan: se convierten a MP4 con el mismo proceso usado por Windows. Los MP4 se marcan como recursos sin compresión ZIP para que WebView pueda buscar por rangos sin copiar los videos al almacenamiento.
 
-Formatos reproducibles incluidos: MP4, M4V, WebM, OGV y OGG. Los AVI no se agregan a la lista porque Android WebView/Chromium no ofrece compatibilidad uniforme con ese contenedor.
-
-## Compilar
+## Compilación local
 
 ```bash
 python -m pip install Pillow
+python import-videos.py
+python restore-release-videos.py
+python prepare-videos.py
+python generate-playlist.py
+python android/package-videos.py
 python android/prepare-android-icons.py
 python android/sync-web-assets.py
 cd android
 gradle assembleDebug
 ```
 
-El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions compila y publica la versión Android.
+El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions ejecuta la restauración y conversión, verifica que el APK contenga la biblioteca y publica el instalador Android.
