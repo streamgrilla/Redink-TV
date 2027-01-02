@@ -66,6 +66,50 @@ jobs:
         run: gradle --no-daemon --stacktrace assembleDebug
         working-directory: android
 
+      - name: Verify APK contains the optimized offline library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+
+          root = Path(".")
+          apk = root / "android/app/build/outputs/apk/debug/app-debug.apk"
+          if not apk.is_file():
+              raise SystemExit("No se generó app-debug.apk.")
+
+          supported = {".mp4", ".m4v", ".webm", ".ogv", ".ogg"}
+          source_root = root / "videos"
+          expected = {
+              "assets/videos/" + p.relative_to(source_root).as_posix()
+              for p in source_root.rglob("*")
+              if p.is_file() and p.suffix.lower() in supported and not p.name.startswith(".")
+          }
+
+          with zipfile.ZipFile(apk) as archive:
+              entries = set(archive.namelist())
+              actual = {n for n in entries if n.startswith("assets/videos/") and Path(n).suffix.lower() in supported}
+              forbidden = [n for n in entries if n.lower().endswith((".avi", ".rar", ".zip"))]
+
+          missing = sorted(expected - actual)
+          extra = sorted(actual - expected)
+          if missing or extra:
+              raise SystemExit(f"Biblioteca APK distinta de videos/: faltan={missing}, sobran={extra}")
+          if forbidden:
+              raise SystemExit(f"El APK contiene archivos de origen no optimizados: {forbidden[:10]}")
+          if len(actual) == 0:
+              raise SystemExit("El APK no contiene videos.")
+          if apk.stat().st_size >= 1900 * 1024 * 1024:
+              raise SystemExit(f"El APK supera 1.900 MiB: {apk.stat().st_size} bytes.")
+
+          total = sum((source_root / n.removeprefix("assets/videos/")).stat().st_size for n in actual)
+          print(f"APK verificado: {apk.stat().st_size / (1024**3):.2f} GiB")
+          print(f"Videos incluidos: {len(actual)}")
+          print(f"Medios optimizados: {total / (1024**3):.2f} GiB")
+          print("La biblioteca está dentro del APK: no requiere descarga inicial.")
+          PY
+
       - name: Free temporary video extraction before emulator test
         shell: bash
         run: |
@@ -119,50 +163,6 @@ jobs:
             redink-android-crash.txt
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: Verify APK contains the optimized offline library
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          from pathlib import Path
-          import zipfile
-
-          root = Path(".")
-          apk = root / "android/app/build/outputs/apk/debug/app-debug.apk"
-          if not apk.is_file():
-              raise SystemExit("No se generó app-debug.apk.")
-
-          supported = {".mp4", ".m4v", ".webm", ".ogv", ".ogg"}
-          source_root = root / "videos"
-          expected = {
-              "assets/videos/" + p.relative_to(source_root).as_posix()
-              for p in source_root.rglob("*")
-              if p.is_file() and p.suffix.lower() in supported and not p.name.startswith(".")
-          }
-
-          with zipfile.ZipFile(apk) as archive:
-              entries = set(archive.namelist())
-              actual = {n for n in entries if n.startswith("assets/videos/") and Path(n).suffix.lower() in supported}
-              forbidden = [n for n in entries if n.lower().endswith((".avi", ".rar", ".zip"))]
-
-          missing = sorted(expected - actual)
-          extra = sorted(actual - expected)
-          if missing or extra:
-              raise SystemExit(f"Biblioteca APK distinta de videos/: faltan={missing}, sobran={extra}")
-          if forbidden:
-              raise SystemExit(f"El APK contiene archivos de origen no optimizados: {forbidden[:10]}")
-          if len(actual) == 0:
-              raise SystemExit("El APK no contiene videos.")
-          if apk.stat().st_size >= 1900 * 1024 * 1024:
-              raise SystemExit(f"El APK supera 1.900 MiB: {apk.stat().st_size} bytes.")
-
-          total = sum((source_root / n.removeprefix("assets/videos/")).stat().st_size for n in actual)
-          print(f"APK verificado: {apk.stat().st_size / (1024**3):.2f} GiB")
-          print(f"Videos incluidos: {len(actual)}")
-          print(f"Medios optimizados: {total / (1024**3):.2f} GiB")
-          print("La biblioteca está dentro del APK: no requiere descarga inicial.")
-          PY
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
