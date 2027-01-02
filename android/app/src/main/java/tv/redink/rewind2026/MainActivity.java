@@ -2,6 +2,7 @@ package tv.redink.rewind2026;
 
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -43,6 +44,7 @@ import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FilterInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -197,13 +199,19 @@ public class MainActivity extends Activity {
         createLibraryOverlay();
         setContentView(rootLayout);
 
-        if (isLibraryReady()) {
+        int bundledVideos = countPackagedVideos();
+        if (bundledVideos > 0) {
             libraryReady = true;
             libraryOverlay.setVisibility(View.GONE);
+            Log.i("RedinkTV", "Biblioteca incluida en el APK: " + bundledVideos + " video(s).");
             webView.loadUrl(APP_URL);
         } else {
             showLibraryOverlay();
-            startLibraryBootstrap();
+            libraryStatus.setText("No se encontró la biblioteca incluida.");
+            libraryDetail.setText(
+                    "Este APK no contiene assets/videos. Volvé a descargar la compilación completa."
+            );
+            retryButton.setVisibility(View.GONE);
         }
     }
 
@@ -297,8 +305,8 @@ public class MainActivity extends Activity {
         libraryDetail.setTextSize(11);
         libraryDetail.setGravity(Gravity.CENTER);
         libraryDetail.setText(
-                "La descarga inicial es de aproximadamente 4,92 GB. " +
-                "Se realiza una sola vez; después podrás reproducir todo sin conexión."
+                "La biblioteca optimizada está incluida en el APK. " +
+                "No se descarga ningún paquete adicional y podrás reproducir los videos sin conexión."
         );
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -379,6 +387,44 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    private boolean isSupportedPackagedVideo(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        for (String extension : SUPPORTED_EXTENSIONS) {
+            if (lower.endsWith(extension)) return true;
+        }
+        return false;
+    }
+
+    private void collectPackagedVideos(String directory, List<String> output) throws IOException {
+        String[] children = getAssets().list(directory);
+        if (children == null) return;
+        for (String child : children) {
+            String assetPath = directory + "/" + child;
+            String[] nested = getAssets().list(assetPath);
+            if (nested != null && nested.length > 0) {
+                collectPackagedVideos(assetPath, output);
+            } else if (isSupportedPackagedVideo(child)) {
+                output.add(assetPath);
+            }
+        }
+    }
+
+    private List<String> packagedVideoPaths() throws IOException {
+        List<String> result = new ArrayList<>();
+        collectPackagedVideos("videos", result);
+        Collections.sort(result, String.CASE_INSENSITIVE_ORDER);
+        return result;
+    }
+
+    private int countPackagedVideos() {
+        try {
+            return packagedVideoPaths().size();
+        } catch (IOException error) {
+            Log.e("RedinkTV", "No se pudo leer la biblioteca incluida en el APK.", error);
+            return 0;
+        }
+    }
+
     private void collectVideos(File directory, List<File> output) {
         File[] children = directory.listFiles();
         if (children == null) return;
@@ -400,23 +446,16 @@ public class MainActivity extends Activity {
 
     private JSONArray playlist() {
         JSONArray result = new JSONArray();
-        File root = videoDirectory();
-        List<File> videos = new ArrayList<>();
-        collectVideos(root, videos);
-        Collections.sort(videos, Comparator.comparing(
-                file -> file.getAbsolutePath().toLowerCase(Locale.ROOT)
-        ));
-        for (File file : videos) {
-            try {
-                String relative = file.getCanonicalPath().substring(root.getCanonicalPath().length() + 1)
-                        .replace(File.separatorChar, '/');
+        try {
+            for (String assetPath : packagedVideoPaths()) {
+                String relative = assetPath.substring("videos/".length());
                 JSONObject item = new JSONObject();
-                item.put("title", file.getName());
+                item.put("title", new File(relative).getName());
                 item.put("file", "https://" + APP_ASSET_HOST + "/videos/" + Uri.encode(relative, "/"));
                 result.put(item);
-            } catch (Exception ignored) {
-                // Ignore a malformed path rather than breaking the playlist.
             }
+        } catch (Exception error) {
+            Log.e("RedinkTV", "No se pudo generar la lista de reproducción.", error);
         }
         return result;
     }
@@ -933,25 +972,29 @@ public class MainActivity extends Activity {
     }
 
     private WebResourceResponse serveLocalVideo(WebResourceRequest request) {
+        InputStream source = null;
+        AssetFileDescriptor descriptor = null;
         try {
             String requestPath = request.getUrl().getEncodedPath();
-            String encodedRelative = requestPath.substring("/videos/".length());
-            String relative = Uri.decode(encodedRelative);
-            if (relative.isEmpty() || relative.startsWith("/") || relative.contains("\\\\")
+            if (requestPath == null || !requestPath.startsWith("/videos/")) {
+                return plainResponse(404, "Not Found", "Video not found");
+            }
+
+            String relative = Uri.decode(requestPath.substring("/videos/".length()));
+            if (relative.isEmpty() || relative.startsWith("/") || relative.contains("\\")
                     || relative.equals("..") || relative.startsWith("../")
                     || relative.contains("/../")) {
                 return plainResponse(403, "Forbidden", "Forbidden");
             }
 
-            File root = videoDirectory().getCanonicalFile();
-            File target = new File(root, relative).getCanonicalFile();
-            String rootPrefix = root.getPath() + File.separator;
-            if (!target.getPath().startsWith(rootPrefix)) {
-                return plainResponse(403, "Forbidden", "Forbidden");
+            String assetPath = "videos/" + relative;
+            descriptor = getAssets().openFd(assetPath);
+            long total = descriptor.getLength();
+            if (total < 0L) {
+                descriptor.close();
+                return plainResponse(500, "Internal Server Error", "Video asset has an unknown size");
             }
-            if (!target.isFile()) return plainResponse(404, "Not Found", "Video not found");
 
-            long total = target.length();
             long start = 0L;
             long end = Math.max(0L, total - 1L);
             int status = 200;
@@ -970,6 +1013,7 @@ public class MainActivity extends Activity {
                     headers.put("Content-Range", "bytes */" + total);
                     headers.put("Content-Length", "0");
                     headers.put("Accept-Ranges", "bytes");
+                    descriptor.close();
                     return new WebResourceResponse(
                             "text/plain", "UTF-8", 416, "Range Not Satisfiable",
                             headers, new ByteArrayInputStream(new byte[0])
@@ -980,7 +1024,10 @@ public class MainActivity extends Activity {
                 String last = matcher.group(2);
                 if (first.isEmpty()) {
                     long suffix = last.isEmpty() ? 0L : Long.parseLong(last);
-                    if (suffix <= 0L) return plainResponse(416, "Range Not Satisfiable", "");
+                    if (suffix <= 0L) {
+                        descriptor.close();
+                        return plainResponse(416, "Range Not Satisfiable", "");
+                    }
                     start = Math.max(0L, total - suffix);
                     end = total - 1L;
                 } else {
@@ -991,6 +1038,7 @@ public class MainActivity extends Activity {
                         headers.put("Content-Range", "bytes */" + total);
                         headers.put("Content-Length", "0");
                         headers.put("Accept-Ranges", "bytes");
+                        descriptor.close();
                         return new WebResourceResponse(
                                 "text/plain", "UTF-8", 416, "Range Not Satisfiable",
                                 headers, new ByteArrayInputStream(new byte[0])
@@ -1002,23 +1050,70 @@ public class MainActivity extends Activity {
             }
 
             long responseLength = total == 0L ? 0L : end - start + 1L;
-            String mime = mimeType(target);
+            String mime = mimeTypeForAsset(assetPath);
             Map<String, String> headers = new HashMap<>();
             headers.put("Content-Type", mime);
             headers.put("Content-Length", String.valueOf(responseLength));
             headers.put("Accept-Ranges", "bytes");
             headers.put("Cache-Control", "no-store");
-            if (status == 206) headers.put("Content-Range", "bytes " + start + "-" + end + "/" + total);
+            if (status == 206) {
+                headers.put("Content-Range", "bytes " + start + "-" + end + "/" + total);
+            }
 
-            FileInputStream input = new FileInputStream(target);
-            input.getChannel().position(start);
+            source = descriptor.createInputStream();
+            long remainingSkip = start;
+            while (remainingSkip > 0L) {
+                long skipped = source.skip(remainingSkip);
+                if (skipped <= 0L) {
+                    if (source.read() == -1) throw new IOException("No se pudo posicionar el video.");
+                    skipped = 1L;
+                }
+                remainingSkip -= skipped;
+            }
+
+            final long rangeLength = responseLength;
+            InputStream limited = new FilterInputStream(source) {
+                private long remaining = rangeLength;
+
+                @Override
+                public int read() throws IOException {
+                    if (remaining <= 0L) return -1;
+                    int value = super.read();
+                    if (value != -1) remaining--;
+                    return value;
+                }
+
+                @Override
+                public int read(byte[] buffer, int offset, int length) throws IOException {
+                    if (remaining <= 0L) return -1;
+                    int count = super.read(buffer, offset, (int) Math.min((long) length, remaining));
+                    if (count > 0) remaining -= count;
+                    return count;
+                }
+            };
+            source = null;
+            descriptor = null;
             return new WebResourceResponse(
-                    mime, null, status, status == 206 ? "Partial Content" : "OK", headers, input
+                    mime, null, status, status == 206 ? "Partial Content" : "OK", headers, limited
             );
         } catch (Exception error) {
-            Log.e("RedinkTV", "Error al servir un video local.", error);
-            return plainResponse(500, "Internal Server Error", "Unable to read video");
+            if (source != null) {
+                try { source.close(); } catch (IOException ignored) {}
+            }
+            if (descriptor != null) {
+                try { descriptor.close(); } catch (IOException ignored) {}
+            }
+            Log.e("RedinkTV", "Error al servir un video incluido en el APK.", error);
+            return plainResponse(404, "Not Found", "Video not found");
         }
+    }
+
+    private String mimeTypeForAsset(String path) {
+        String name = path.toLowerCase(Locale.ROOT);
+        if (name.endsWith(".mp4") || name.endsWith(".m4v")) return "video/mp4";
+        if (name.endsWith(".webm")) return "video/webm";
+        if (name.endsWith(".ogv") || name.endsWith(".ogg")) return "video/ogg";
+        return "application/octet-stream";
     }
 
     private String mimeType(File file) {

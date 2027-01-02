@@ -6,6 +6,10 @@ android {
     namespace "tv.redink.rewind2026"
     compileSdk 35
 
+    androidResources {
+        noCompress += ["mp4", "m4v", "webm", "ogv", "ogg"]
+    }
+
     defaultConfig {
         applicationId "tv.redink.rewind2026"
         minSdk 26

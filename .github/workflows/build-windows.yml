@@ -76,9 +76,57 @@ jobs:
       - name: Prepare 256x256 Windows icon
         run: python prepare-icon.py
 
-      - name: Build Windows NSIS installer only
+      - name: Build Windows NSIS installer
         shell: pwsh
         run: npx electron-builder --win nsis --x64 --publish never
+
+      - name: Verify installer includes and installs the application EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (node -p "require('./package.json').version").Trim()
+          $runtimeExe = "dist/win-unpacked/Redink TV - Redink Rewind 2026.exe"
+          $installer = (Resolve-Path "dist/Redink-TV-Redink-Rewind-2026-$version-Setup-x64.exe").Path
+          foreach ($file in @($runtimeExe, $installer)) {
+            if (!(Test-Path $file -PathType Leaf)) {
+              throw "Falta el ejecutable esperado de compilación: $file"
+            }
+            $length = (Get-Item $file).Length
+            if ($length -lt 1MB) {
+              throw "El ejecutable parece incompleto: $file ($length bytes)"
+            }
+            Write-Host "$file : $([math]::Round($length / 1MB, 1)) MiB"
+          }
+
+          # Install to a clean temporary directory exactly as a real NSIS install would.
+          $installDir = Join-Path $env:RUNNER_TEMP 'RedinkTV-Install-Verification'
+          if (Test-Path $installDir) {
+            Remove-Item $installDir -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+
+          $process = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "El instalador NSIS terminó con código $($process.ExitCode)."
+          }
+
+          $installedExe = Join-Path $installDir 'Redink TV - Redink Rewind 2026.exe'
+          if (!(Test-Path $installedExe -PathType Leaf)) {
+            Write-Host 'Contenido instalado:'
+            Get-ChildItem -LiteralPath $installDir -Recurse -Force | Select-Object FullName, Length | Format-Table -AutoSize
+            throw "El instalador terminó, pero NO dejó el ejecutable principal: $installedExe"
+          }
+
+          $installedBytes = (Get-Item $installedExe).Length
+          if ($installedBytes -lt 1MB) {
+            throw "El ejecutable principal instalado está incompleto ($installedBytes bytes)."
+          }
+          $resources = Join-Path $installDir 'resources/app.asar'
+          if (!(Test-Path $resources -PathType Leaf)) {
+            throw "La instalación no contiene resources/app.asar."
+          }
+          Write-Host "Instalación verificada: $installedExe ($([math]::Round($installedBytes / 1MB, 1)) MiB)"
+          Write-Host "NSIS instaló el programa completo, incluido su EXE principal."
 
       - name: Save Windows installer as workflow artifact
         uses: actions/upload-artifact@v4
@@ -115,7 +163,7 @@ jobs:
             gh release upload $tag $installer --clobber --repo $repository
           }
           else {
-            gh release create $tag $installer --verify-tag --title "Redink TV - Redink Rewind 2026 $tag" --notes "Redink TV - Redink Rewind 2026 para Windows x64. Paquete instalable NSIS." --repo $repository
+            gh release create $tag $installer --verify-tag --title "Redink TV - Redink Rewind 2026 $tag" --notes "Redink TV - Redink Rewind 2026 para Windows x64. Instalador NSIS probado en instalación limpia; se verifica la presencia del ejecutable principal." --repo $repository
           }
           if ($LASTEXITCODE -ne 0) { throw "Falló la publicación del instalador en GitHub Releases." }
 
