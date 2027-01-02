@@ -33,8 +33,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.webkit.WebViewAssetLoader;
 
-import be.stef.rar.ExtractionResult;
-import be.stef.rar.Unrar5j;
+import com.github.junrar.Junrar;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -633,12 +632,9 @@ public class MainActivity extends Activity {
         }
 
         File firstVolume = new File(archiveCacheDirectory(), assets.get(0).name);
-        ExtractionResult extraction = Unrar5j.extract(
-                firstVolume.getAbsolutePath(), staging.getAbsolutePath(), null
-        );
-        if (extraction == null || extraction.errorCount > 0 || extraction.successCount <= 0) {
-            if (extraction != null) extraction.print();
-            throw new IOException("No se pudo extraer la biblioteca RAR. Los volúmenes descargados se conservaron para reintentar.");
+        List<File> extractedFiles = Junrar.extract(firstVolume, staging);
+        if (extractedFiles == null || extractedFiles.isEmpty()) {
+            throw new IOException("Junrar no encontró archivos extraíbles en la biblioteca. Los volúmenes se conservaron para reintentar.");
         }
 
         // The original 4.92 GB archive can be removed once the RAR extraction succeeded.

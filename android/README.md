@@ -1,6 +1,6 @@
 # Redink TV - Redink Rewind 2026 para Android
 
-La app conserva la interfaz del reproductor, el control remoto rojo y la orientación horizontal automática en ambos sentidos.
+La app conserva la interfaz del reproductor, el control remoto rojo y la orientación horizontal automática en ambos sentidos. Requiere Android 8.0 (API 26) o posterior.
 
 ## Primera ejecución
 
@@ -10,7 +10,7 @@ Esta preparación se hace una sola vez. Después, la biblioteca queda disponible
 
 **Espacio:** reservá aproximadamente 10–12 GB libres para la descarga y extracción inicial. El espacio exacto depende del contenido comprimido de la colección. Mantené la aplicación abierta mientras termina la preparación.
 
-La aplicación no incluye selector de archivos ni controles para importar, agregar o eliminar videos. La única biblioteca válida es la fijada en la Release `neave-videos-2027-01`.
+La aplicación no incluye selector de archivos ni controles para importar, agregar o eliminar videos. La biblioteca es fija y está fijada en la Release `neave-videos-2027-01`.
 
 ## Reproducción
 
