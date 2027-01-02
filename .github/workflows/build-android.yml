@@ -110,10 +110,64 @@ jobs:
           print("La biblioteca está dentro del APK: no requiere descarga inicial.")
           PY
 
+      - name: Free temporary video extraction before emulator test
+        shell: bash
+        run: |
+          rm -rf videos .cache android/app/src/main/assets/videos
+
+      - name: Install and launch APK in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disk-size: 12000M
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          script: |
+            set -euo pipefail
+            APK="android/app/build/outputs/apk/debug/app-debug.apk"
+            PACKAGE="tv.redink.rewind2026"
+            adb wait-for-device
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell am force-stop "$PACKAGE"
+            adb shell am start -W -n "$PACKAGE/.MainActivity"
+            sleep 25
+            if ! adb shell pidof "$PACKAGE" >/dev/null 2>&1; then
+              echo "Redink TV no sigue ejecutándose tras el arranque."
+              adb logcat -d -v threadtime > redink-android-logcat.txt
+              cat redink-android-logcat.txt
+              exit 1
+            fi
+            adb logcat -d -b crash -v threadtime > redink-android-crash.txt
+            if grep -E "FATAL EXCEPTION|Fatal signal|ANR in|Process: tv\\.redink\\.rewind2026" redink-android-crash.txt; then
+              echo "Se detectó un fallo durante el arranque de Redink TV."
+              adb logcat -d -v threadtime > redink-android-logcat.txt
+              cat redink-android-crash.txt
+              exit 1
+            fi
+            adb logcat -d -s RedinkTV:E AndroidRuntime:E chromium:E > redink-android-logcat.txt
+            echo "Redink TV permanece activa en el emulador después de abrirse."
+            adb shell dumpsys activity activities | grep -E "$PACKAGE/.MainActivity|ResumedActivity" || true
+
+      - name: Upload Android startup logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Redink-TV-Android-v1.0.3-startup-logs
+          path: |
+            redink-android-logcat.txt
+            redink-android-crash.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Redink-TV-Redink-Rewind-2026-Android-v1.0.2-APK
+          name: Redink-TV-Redink-Rewind-2026-Android-v1.0.3-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -126,7 +180,7 @@ jobs:
         run: |
           set -euo pipefail
           repository="$GITHUB_REPOSITORY"
-          tag="android-v1.0.2"
+          tag="android-v1.0.3"
           apk="android/app/build/outputs/apk/debug/app-debug.apk"
           release_title="Redink TV - Redink Rewind 2026 for Android"
           notes="APK instalable de Redink TV - Redink Rewind 2026. Incluye dentro del APK los mismos videos MP4 optimizados de la versión Windows. No descarga los 4,92 GB de archivos RAR ni extrae una segunda biblioteca al primer inicio. Funciona en orientación apaisada y no permite añadir archivos."
@@ -135,4 +189,4 @@ jobs:
           else
             gh release edit "$tag" --repo "$repository" --notes "$notes"
           fi
-          gh release upload "$tag" "$apk#Redink-TV-Redink-Rewind-2026-Android-1.0.2.apk" --clobber --repo "$repository"
+          gh release upload "$tag" "$apk#Redink-TV-Redink-Rewind-2026-Android-1.0.3.apk" --clobber --repo "$repository"
