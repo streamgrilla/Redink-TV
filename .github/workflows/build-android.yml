@@ -9,6 +9,11 @@ on:
       - 'index.html'
       - 'redink-icon-source.png.b64'
       - 'android/**'
+      - 'prepare-videos.py'
+      - 'restore-release-videos.py'
+      - 'import-videos.py'
+      - 'generate-playlist.py'
+      - 'videos/**'
       - '.github/workflows/build-android.yml'
 
 permissions:
@@ -17,7 +22,7 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,6 +41,16 @@ jobs:
       - name: Install Pillow
         run: python -m pip install --disable-pip-version-check Pillow
 
+      - name: Restore and optimize the same fixed media library as Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          python import-videos.py
+          python restore-release-videos.py
+          python prepare-videos.py
+          python generate-playlist.py
+          python android/package-videos.py
+
       - name: Generate Android launcher icons
         run: python android/prepare-android-icons.py
 
@@ -47,9 +62,53 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build installable Android APK
+      - name: Build installable Android APK with embedded videos
         run: gradle --no-daemon --stacktrace assembleDebug
         working-directory: android
+
+      - name: Verify APK contains the optimized offline library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+
+          root = Path(".")
+          apk = root / "android/app/build/outputs/apk/debug/app-debug.apk"
+          if not apk.is_file():
+              raise SystemExit("No se generó app-debug.apk.")
+
+          supported = {".mp4", ".m4v", ".webm", ".ogv", ".ogg"}
+          source_root = root / "videos"
+          expected = {
+              "assets/videos/" + p.relative_to(source_root).as_posix()
+              for p in source_root.rglob("*")
+              if p.is_file() and p.suffix.lower() in supported and not p.name.startswith(".")
+          }
+
+          with zipfile.ZipFile(apk) as archive:
+              entries = set(archive.namelist())
+              actual = {n for n in entries if n.startswith("assets/videos/") and Path(n).suffix.lower() in supported}
+              forbidden = [n for n in entries if n.lower().endswith((".avi", ".rar", ".zip"))]
+
+          missing = sorted(expected - actual)
+          extra = sorted(actual - expected)
+          if missing or extra:
+              raise SystemExit(f"Biblioteca APK distinta de videos/: faltan={missing}, sobran={extra}")
+          if forbidden:
+              raise SystemExit(f"El APK contiene archivos de origen no optimizados: {forbidden[:10]}")
+          if len(actual) == 0:
+              raise SystemExit("El APK no contiene videos.")
+          if apk.stat().st_size >= 1900 * 1024 * 1024:
+              raise SystemExit(f"El APK supera 1.900 MiB: {apk.stat().st_size} bytes.")
+
+          total = sum((source_root / n.removeprefix("assets/videos/")).stat().st_size for n in actual)
+          print(f"APK verificado: {apk.stat().st_size / (1024**3):.2f} GiB")
+          print(f"Videos incluidos: {len(actual)}")
+          print(f"Medios optimizados: {total / (1024**3):.2f} GiB")
+          print("La biblioteca está dentro del APK: no requiere descarga inicial.")
+          PY
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -58,6 +117,7 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+          compression-level: 0
 
       - name: Publish APK in GitHub Releases
         env:
@@ -69,7 +129,10 @@ jobs:
           tag="android-v1.0.2"
           apk="android/app/build/outputs/apk/debug/app-debug.apk"
           release_title="Redink TV - Redink Rewind 2026 for Android"
+          notes="APK instalable de Redink TV - Redink Rewind 2026. Incluye dentro del APK los mismos videos MP4 optimizados de la versión Windows. No descarga los 4,92 GB de archivos RAR ni extrae una segunda biblioteca al primer inicio. Funciona en orientación apaisada y no permite añadir archivos."
           if ! gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
-            gh release create "$tag" --repo "$repository" --title "$release_title" --notes "APK instalable de Redink TV - Redink Rewind 2026. Funciona únicamente en orientación apaisada. En el primer inicio descarga y verifica la biblioteca fija desde la Release neave-videos-2027-01; luego queda disponible sin conexión y no permite añadir archivos."
+            gh release create "$tag" --repo "$repository" --title "$release_title" --notes "$notes"
+          else
+            gh release edit "$tag" --repo "$repository" --notes "$notes"
           fi
           gh release upload "$tag" "$apk#Redink-TV-Redink-Rewind-2026-Android-1.0.2.apk" --clobber --repo "$repository"
