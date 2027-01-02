@@ -167,9 +167,10 @@ async function applyDiscordPresence(presence) {
     // explicitly in the state line until playback resumes.
     activity.state = `${currentText} / ${durationText}`.slice(0, 128);
   } else if (duration > 0 && currentTime < duration) {
-    const now = Date.now();
-    activity.startTimestamp = new Date(now - currentTime * 1000);
-    activity.endTimestamp = new Date(now + (duration - currentTime) * 1000);
+    // Set only the start timestamp: Discord counts up from the actual
+    // playback position. The total duration remains visible on the state line.
+    activity.state = `Total: ${durationText}`.slice(0, 128);
+    activity.startTimestamp = new Date(Date.now() - currentTime * 1000);
   } else if (duration > 0) {
     activity.state = `${durationText} / ${durationText}`.slice(0, 128);
   } else if (paused && currentTime > 0) {
