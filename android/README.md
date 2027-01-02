@@ -1,32 +1,31 @@
 # Redink TV - Redink Rewind 2026 para Android
 
-La aplicación conserva la interfaz del reproductor y el control remoto rojo, dentro de una aplicación Android de pantalla completa.
+La app conserva la interfaz del reproductor, el control remoto rojo y la orientación horizontal automática en ambos sentidos.
 
-## Orientación
+## Primera ejecución
 
-La actividad usa `android:screenOrientation="sensorLandscape"`: el teléfono se mantiene en horizontal y puede girar entre las dos orientaciones apaisadas. No permite cambiar a vertical.
+En el primer inicio, la app consulta la Release pública `neave-videos-2027-01`, descarga los 196 volúmenes de la biblioteca (aprox. 4,92 GB), verifica cada archivo con SHA-256 y extrae los videos al almacenamiento privado de Redink TV.
 
-## Videos incluidos
+Esta preparación se hace una sola vez. Después, la biblioteca queda disponible sin conexión. Si una descarga se interrumpe, los volúmenes ya verificados se conservan y se reutilizan al reintentar.
 
-La aplicación **no permite agregar ni importar videos desde el teléfono**. Reproduce exclusivamente los archivos incorporados al proyecto antes de compilar.
+**Espacio:** reservá aproximadamente 10–12 GB libres para la descarga y extracción inicial. El espacio exacto depende del contenido comprimido de la colección. Mantené la aplicación abierta mientras termina la preparación.
 
-Colocá los videos que quieras incluir en la carpeta raíz `videos/` del repositorio. El flujo Android empaqueta sólo esos archivos en `assets/videos`; la aplicación los copia a su almacenamiento privado en el primer inicio y arma la lista de canales desde ellos. Los archivos no se agregan ni cambian después desde la interfaz de la app.
+La aplicación no incluye selector de archivos ni controles para importar, agregar o eliminar videos. La única biblioteca válida es la fijada en la Release `neave-videos-2027-01`.
 
-Formatos admitidos: MP4, M4V, WebM, OGV y OGG. AVI debe convertirse a MP4 antes de la compilación. Se recomienda MP4 H.264/AAC para una reproducción más uniforme.
+## Reproducción
 
-**Importante:** el APK incorpora los videos dentro del paquete, por lo que su tamaño crece según la selección. La biblioteca de escritorio publicada en Releases ronda los 4,92 GB; no se incrusta automáticamente completa en un APK. Se incluyen únicamente los archivos que estén dentro de `videos/` al ejecutar el workflow.
+Los videos se almacenan en el directorio privado de la aplicación y se sirven al reproductor mediante solicitudes HTTP Range locales. La app conserva el encuadre del video y la rotación queda limitada a landscape.
+
+Formatos reproducibles incluidos: MP4, M4V, WebM, OGV y OGG. Los AVI no se agregan a la lista porque Android WebView/Chromium no ofrece compatibilidad uniforme con ese contenedor.
 
 ## Compilar
 
 ```bash
 python -m pip install Pillow
 python android/prepare-android-icons.py
-python android/package-videos.py
 python android/sync-web-assets.py
 cd android
 gradle assembleDebug
 ```
 
-El APK de depuración queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-GitHub Actions compila y publica el APK en la Release Android. No se publica un APK vacío: el paso de empaquetado falla si no hay videos compatibles en la carpeta `videos/`.
+El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions compila y publica la versión Android.

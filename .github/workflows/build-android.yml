@@ -7,7 +7,6 @@ on:
       - main
     paths:
       - 'index.html'
-      - 'videos/**'
       - 'redink-icon-source.png.b64'
       - 'android/**'
       - '.github/workflows/build-android.yml'
@@ -40,9 +39,6 @@ jobs:
       - name: Generate Android launcher icons
         run: python android/prepare-android-icons.py
 
-      - name: Package only the videos incorporated in the project
-        run: python android/package-videos.py
-
       - name: Sync the canonical Redink TV interface
         run: python android/sync-web-assets.py
 
@@ -58,7 +54,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Redink-TV-Redink-Rewind-2026-Android-APK
+          name: Redink-TV-Redink-Rewind-2026-Android-v1.0.2-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -70,10 +66,10 @@ jobs:
         run: |
           set -euo pipefail
           repository="$GITHUB_REPOSITORY"
-          tag="android-v1.0.1"
+          tag="android-v1.0.2"
           apk="android/app/build/outputs/apk/debug/app-debug.apk"
           release_title="Redink TV - Redink Rewind 2026 for Android"
           if ! gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
-            gh release create "$tag" --repo "$repository" --title "$release_title" --notes "APK instalable de Redink TV - Redink Rewind 2026. La aplicación funciona únicamente en orientación apaisada y reproduce exclusivamente los videos incorporados en la carpeta videos/ al compilar esta versión."
+            gh release create "$tag" --repo "$repository" --title "$release_title" --notes "APK instalable de Redink TV - Redink Rewind 2026. Funciona únicamente en orientación apaisada. En el primer inicio descarga y verifica la biblioteca fija desde la Release neave-videos-2027-01; luego queda disponible sin conexión y no permite añadir archivos."
           fi
-          gh release upload "$tag" "$apk#Redink-TV-Redink-Rewind-2026-Android-1.0.1.apk" --clobber --repo "$repository"
+          gh release upload "$tag" "$apk#Redink-TV-Redink-Rewind-2026-Android-1.0.2.apk" --clobber --repo "$repository"
