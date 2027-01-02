@@ -163,7 +163,7 @@ jobs:
             gh release upload $tag $installer --clobber --repo $repository
           }
           else {
-            gh release create $tag $installer --verify-tag --title "Redink TV - Redink Rewind 2026 $tag" --notes "Redink TV - Redink Rewind 2026 para Windows x64. Instalador NSIS probado en instalación limpia; se verifica la presencia del ejecutable principal." --repo $repository
+            gh release create $tag $installer --verify-tag --title "Redink TV - Redink Rewind 2026 $tag" --notes "Redink TV - Redink Rewind 2026 para Windows x64. Discord Rich Presence actualizado: nombre del video en una línea y reloj de reproducción transcurrido/total en una línea separada; el reloj sigue la posición real del video y se congela al pausar. Sin mensaje de duración desconocida. Instalador NSIS probado en instalación limpia y ejecutable principal verificado." --repo $repository
           }
           if ($LASTEXITCODE -ne 0) { throw "Falló la publicación del instalador en GitHub Releases." }
 
