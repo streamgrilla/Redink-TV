@@ -86,7 +86,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = (node -p "require('./package.json').version").Trim()
           $runtimeExe = "dist/win-unpacked/Redink TV - Redink Rewind 2026.exe"
-          $installer = "dist/Redink-TV-Redink-Rewind-2026-$version-Setup-x64.exe"
+          $installer = (Resolve-Path "dist/Redink-TV-Redink-Rewind-2026-$version-Setup-x64.exe").Path
           foreach ($file in @($runtimeExe, $installer)) {
             if (!(Test-Path $file -PathType Leaf)) {
               throw "Falta el ejecutable esperado de compilación: $file"
