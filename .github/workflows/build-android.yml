@@ -117,6 +117,10 @@ jobs:
 
       - name: Install and launch APK in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted Linux runners may not expose KVM; current Emulator
+          # builds require this opt-in before falling back to QEMU TCG.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
@@ -124,6 +128,7 @@ jobs:
           profile: pixel_2
           disk-size: 12000M
           ram-size: 4096M
+          emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: |
