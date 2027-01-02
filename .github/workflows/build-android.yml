@@ -128,35 +128,11 @@ jobs:
           profile: pixel_2
           disk-size: 12000M
           ram-size: 4096M
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1200
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
-          script: |
-            set -euo pipefail
-            APK="android/app/build/outputs/apk/debug/app-debug.apk"
-            PACKAGE="tv.redink.rewind2026"
-            adb wait-for-device
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell am force-stop "$PACKAGE"
-            adb shell am start -W -n "$PACKAGE/.MainActivity"
-            sleep 25
-            if ! adb shell pidof "$PACKAGE" >/dev/null 2>&1; then
-              echo "Redink TV no sigue ejecutándose tras el arranque."
-              adb logcat -d -v threadtime > redink-android-logcat.txt
-              cat redink-android-logcat.txt
-              exit 1
-            fi
-            adb logcat -d -b crash -v threadtime > redink-android-crash.txt
-            if grep -E "FATAL EXCEPTION|Fatal signal|ANR in|Process: tv\\.redink\\.rewind2026" redink-android-crash.txt; then
-              echo "Se detectó un fallo durante el arranque de Redink TV."
-              adb logcat -d -v threadtime > redink-android-logcat.txt
-              cat redink-android-crash.txt
-              exit 1
-            fi
-            adb logcat -d -s RedinkTV:E AndroidRuntime:E chromium:E > redink-android-logcat.txt
-            echo "Redink TV permanece activa en el emulador después de abrirse."
-            adb shell dumpsys activity activities | grep -E "$PACKAGE/.MainActivity|ResumedActivity" || true
+          # Keep the smoke test in a single shell process so variables and traps persist.
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/android-emulator-smoke-test.sh"
 
       - name: Upload Android startup logs
         if: always()
